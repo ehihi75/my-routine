@@ -1105,9 +1105,9 @@ function act(a,v,id,el){
   if(a==='bkCopy')return copyBackup();
   if(a==='pasteToggle'){ui.pasteOpen=!ui.pasteOpen;return render()}
   if(a==='pasteGo')return pasteRestore();
-  if(a==='bkNow'){popClose();return backup()}
-  if(a==='bkLater'){lsSet(NKEY,today());return popClose()}
-  if(a==='updOk'){popClose();return showBkPopup()}
+  if(a==='bkNow'){modalClose();return backup()}
+  if(a==='bkLater'){lsSet(NKEY,today());return modalClose()}
+  if(a==='updOk'){modalClose();return showBkPopup()}
   if(a==='welStart')return welStart();
   if(a==='welBasic')return welStart(true);
   if(a==='fontSize'){S.settings.fontSize=v==='big'?'big':'normal';lsSet(FKEY,S.settings.fontSize);save('settings');return render()}
@@ -1305,8 +1305,8 @@ function markBackup(){lsSet(BKEY,today());lsSet(NKEY,'')}
 const APP_VERSION='2026-12-18-v3';
 const UPDATE_NOTES=['안드로이드 백업 기능이 안정화되었고, 주간 백업 알림이 추가되었어요!','관리 탭에서 글씨 크기를 바꿀 수 있어요.','시간 알림 기능은 앱을 닫으면 울리지 않아서 없앴어요.'];
 const VKEY='routine-version-v1';
-function popOpen(html){$('popBody').innerHTML=html;$('popup').hidden=false}
-function popClose(){$('popup').hidden=true;$('popBody').innerHTML=''}
+function modalOpen(html){$('popBody').innerHTML=html;$('popup').hidden=false}
+function modalClose(){$('popup').hidden=true;$('popBody').innerHTML=''}
 function bkDaysOld(){
   const last=lsGet(BKEY),base=last||lsGet(SKEY)||today();
   return {last,days:Math.round((dt(today())-dt(base))/864e5)};
@@ -1318,13 +1318,13 @@ function bkDue(){
 function showBkPopup(){
   if(!bkDue())return;
   const {last,days}=bkDaysOld();
-  popOpen(`<h3>💾 백업할 시간이에요</h3><p style="text-align:center">${last?`마지막 백업한 지 <b>${days}일</b>이 지났어요.`:`아직 백업 파일을 저장한 적이 없어요.`}</p>
+  modalOpen(`<h3>💾 백업할 시간이에요</h3><p style="text-align:center">${last?`마지막 백업한 지 <b>${days}일</b>이 지났어요.`:`아직 백업 파일을 저장한 적이 없어요.`}</p>
   <div class="tip">💡 '지금 백업하기'를 누른 뒤 <b>카카오톡 '나와의 채팅'</b>이나 <b>내 파일(iCloud·구글 드라이브)</b>에 보내 두세요. 일주일마다 새로 보내두시면 파일이 만료되지 않고 안전해요!</div>
   <button class="primary" data-a="bkNow">지금 백업하기</button><button class="ghost" data-a="bkLater">나중에</button>`);
 }
 function showUpdatePopup(){
   lsSet(VKEY,APP_VERSION);
-  popOpen(`<h3>✨ 앱이 업데이트됐어요!</h3><ul>${UPDATE_NOTES.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><button class="primary" data-a="updOk">확인</button>`);
+  modalOpen(`<h3>✨ 앱이 업데이트됐어요!</h3><ul>${UPDATE_NOTES.map(t=>`<li>${esc(t)}</li>`).join('')}</ul><button class="primary" data-a="updOk">확인</button>`);
 }
 function showStartPopups(){
   if(lsGet(VKEY)!==APP_VERSION)return showUpdatePopup();
