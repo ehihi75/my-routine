@@ -260,7 +260,6 @@ button.altsel{border:1px solid var(--line);background:var(--bg);color:var(--sub)
 .pop2 .tip{background:var(--soft);border-radius:14px;padding:10px 12px;margin:10px 0 14px;font-size:14px;line-height:1.65}
 .pop2 ul{margin:6px 0 10px 18px;font-size:14.5px;line-height:1.65}
 html.big .pop2 p,html.big .pop2 ul,html.big .pop2 .tip{font-size:16.5px}
-textarea.bkta{width:100%;min-height:96px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:10px 12px;font-size:14px;margin-top:8px;resize:vertical}
 .wel{position:fixed;inset:0;z-index:80;background:var(--bg);overflow:auto;display:flex;align-items:center;justify-content:center;padding:24px 20px calc(24px + env(safe-area-inset-bottom))}
 .wel>div{width:100%;max-width:400px;text-align:center}
 .wel img{width:88px;height:88px;border-radius:22px;box-shadow:0 8px 22px rgba(60,50,100,.25)}
@@ -316,7 +315,7 @@ html.big #toast{font-size:15px}
   <input type="text" id="welName" maxlength="14" placeholder="나의 루틴" aria-label="앱 이름" autocomplete="off">
   <button class="primary" data-a="welStart">새로 시작하기</button>
   <button class="ghost" data-a="welBasic" style="border-color:var(--main);color:var(--main);font-weight:700">기본 루틴으로 바로 시작하기<br><small style="font-weight:400;color:var(--sub)">날샘 묵상 · 기도 생활 · 성경 읽기</small></button>
-  <label class="ghost" style="display:grid;place-items:center;cursor:pointer">백업 파일이 있어요 (불러오기)<input type="file" id="welFile" accept=".json,application/json" hidden></label>
+  <label class="ghost" style="display:grid;place-items:center;cursor:pointer">백업 파일이 있어요 (불러오기)<input type="file" id="welFile" accept=".json,.txt,application/json,text/plain" hidden></label>
   <p class="hint">앱 이름은 나중에 위쪽 이름을 눌러 바꿀 수 있어요.</p>
 </div></div>
 <script>
@@ -431,26 +430,25 @@ function setLog(d,id,v){
 /* ---------- 백업·복원 ---------- */
 const bkJson=()=>JSON.stringify({app:'kyunga-routine',v:1,at:today(),data:S});
 async function backup(){
-  const filename='routine-backup-'+today()+'.json',data=bkJson();
-  let file=null;
-  try{file=new File([data],filename,{type:'application/json'})}catch(e){}
-  /* 1단계: 공유 시트 (.json 실패 시 안드로이드 호환용 .txt 재시도, 사용자 취소 시에만 멈춤) */
+  const base='routine-backup-'+today(),data=bkJson();
+  const mk=(ext,type)=>{try{return new File([data],base+ext,{type})}catch(e){return null}};
+  /* 1단계: 공유 시트 (.json 먼저, 안 되면 .txt). 사용자가 직접 취소(AbortError)하면 멈춤 */
   if(navigator.canShare&&navigator.share){
-    for(const f of [file,(()=>{try{return new File([data],'routine-backup-'+today()+'.txt',{type:'text/plain'})}catch(e){return null}})()]){
-      if(!f)continue;
+    for(const [ext,type] of [['.json','application/json'],['.txt','text/plain']]){
+      const file=mk(ext,type);if(!file)continue;
       try{
-        if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:f.name});markBackup();toast('백업 파일을 저장했어요.');return}
+        if(!navigator.canShare({files:[file]}))continue;
+        await navigator.share({files:[file],title:file.name});
+        markBackup();toast('백업 파일을 저장했어요.');return;
       }catch(e){if(e&&e.name==='AbortError')return toast('백업을 취소했어요.')}
     }
   }
   /* 2단계: 일반 파일 다운로드 */
   try{
-    const u=URL.createObjectURL(file||new Blob([data],{type:'application/json'})),l=document.createElement('a');
-    l.href=u;l.download=filename;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
-    markBackup();toast('백업 파일을 저장했어요.');
-  }catch(e){
-    toast('파일 저장을 지원하지 않는 환경이에요. 사파리나 크롬에서 열어 주세요.');
-  }
+    const u=URL.createObjectURL(mk('.json','application/json')||new Blob([data],{type:'application/json'})),l=document.createElement('a');
+    l.href=u;l.download=base+'.json';document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
+    markBackup();toast('백업 파일을 내보냈어요.');
+  }catch(e){toast('백업 파일을 저장하지 못했어요.')}
 }
 function validBackup(b){const o=x=>!!x&&typeof x==='object'&&!Array.isArray(x);return !!b&&b.app==='kyunga-routine'&&o(b.data)&&['habits','modes','dayMode','settings','routines','days'].every(k=>o(b.data[k]))&&Object.keys(b.data.days).every(m=>/^\d{4}-\d{2}$/.test(m))}
 async function readBackup(file){
@@ -483,7 +481,7 @@ function unitOf(h){if(h.unit)return h.unit;for(const k of Object.keys(LV)){const
 function lvFromNum(h,n){
   const ks=Object.keys(LV).filter(k=>k in h.levels),up=k=>/이하|미만/.test(String(h.levels[k]??''));
   for(const k of ks){const t=thr(h,k);if(t!==null&&up(k)&&(/미만/.test(h.levels[k])?n<t:n<=t))return k}
-  let r=null;for(const k of ks){const t=thr(h,k);if(t!==null&&!up(k)&&n>=t)r=k}
+  let r=null;for(const k of ks){const t=thr(h,k);if(t!==null&&!up(k)&&(/초과/.test(h.levels[k])?n>t:n>=t))r=k}
   if(r)return r;
   const lastUp=ks.filter(up).pop();
   return lastUp?(ks[ks.indexOf(lastUp)+1]||lastUp):ks[0]||'';
@@ -839,15 +837,15 @@ function popOpen(anchor,items,pick){
 function lvItems(h,cur){return Object.keys(LV).filter(k=>k in h.levels).map(k=>({v:k,on:k===cur,html:`<span class="badge ${k}" style="margin:0">${LV[k]}</span><span>${esc(h.levels[k]||'')}</span>`}))}
 function altPop(h0,extra,el){
   const d=ui.date,r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,anchor=el.closest('.swp').querySelector('.nm')||el,pk=h0.id+'|'+d,p0=ui.pick[pk]||{};
-  let sel=p0.alt!=null&&h0.alts[p0.alt]?p0.alt:null,vvOn=false;
+  let sel=null,chosen=false,vvOn=false;
   const hOf=()=>{const a=sel!=null?h0.alts[sel]:null;return a?{...h0,name:a.name,emoji:a.emoji,levels:{...(a.levels||{})},unit:a.unit||unitOf({levels:a.levels||{},unit:''})||h0.unit}:h0};
   const draw=()=>{
-    const h=hOf(),lks=Object.keys(LV).filter(k=>k in h.levels),u=unitOf(h),bp=u==='mmHg',l=log(d,h0.id),needNum=h.track==='num'&&((l?l.c||0:0)+1>=h.goal),cs=sel==null?-1:sel;
+    const h=hOf(),lks=Object.keys(LV).filter(k=>k in h.levels),u=unitOf(h),bp=u==='mmHg',l=log(d,h0.id),needNum=chosen&&h.track==='num'&&((l?l.c||0:0)+1>=h.goal),cs=chosen?(sel==null?-1:sel):-2;
     const chips=`<div class="apc">${[{emoji:h0.emoji,name:'기본'},...h0.alts].map((a,i)=>`<button data-ap="${i-1}" class="${i-1===cs?'on':''}">${i?esc(a.emoji+' '):''}${esc(a.name)}</button>`).join('')}</div>`;
-    let body;
-    if(needNum)body=`<div class="nrow"><input type="number" id="numIn2" inputmode="decimal" step="any" aria-label="숫자${u?' ('+esc(u)+')':''}" placeholder="${bp?'수축기':u?esc(u):'숫자'}">${bp?`<span class="nu">/</span><input type="number" id="numIn3" inputmode="decimal" step="any" aria-label="이완기 (mmHg)" placeholder="이완기">`:u?`<span class="nu">${esc(u)}</span>`:''}<button class="nok" data-ok="1" style="min-height:38px;justify-content:center">기록</button></div><p class="err" id="numErr2"></p>`;
+    let body='';
+    if(!chosen)body='';
+    else if(needNum)body=`<div class="nrow"><input type="number" id="numIn2" inputmode="decimal" step="any" aria-label="숫자${u?' ('+esc(u)+')':''}" placeholder="${bp?'수축기':u?esc(u):'숫자'}">${bp?`<span class="nu">/</span><input type="number" id="numIn3" inputmode="decimal" step="any" aria-label="이완기 (mmHg)" placeholder="이완기">`:u?`<span class="nu">${esc(u)}</span>`:''}<button class="nok" data-ok="1" style="min-height:38px;justify-content:center">기록</button></div><p class="err" id="numErr2"></p>`;
     else if(lks.length>1&&h.track!=='num')body=lvItems(h,'').map(i=>`<button data-apl="${esc(i.v)}">${i.html}</button>`).join('');
-    else body=`<button class="nok" data-apdone="1" style="justify-content:center;min-height:40px">체크하기</button>`;
     popEl.innerHTML=`<div class="apop${needNum?' numpop':''}" style="width:${bp?270:240}px">${chips}${body}</div>`;
     popEl.hidden=false;popPlace(anchor,innerHeight*.66);
     document.body.classList.toggle('numopen',needNum);
@@ -861,7 +859,6 @@ function altPop(h0,extra,el){
   draw();
   popEl.onclick=e=>{
     const t=e.target.closest('button');if(!t)return;
-    if(t.dataset.ap!==undefined){e.stopPropagation();sel=Number(t.dataset.ap);if(sel<0)sel=null;draw();return}
     const h=hOf(),lks=Object.keys(LV).filter(k=>k in h.levels);
     const fin=ex2=>{
       if(!check(h0)){popClose();return}
@@ -871,6 +868,13 @@ function altPop(h0,extra,el){
       else complete(h,ex);
       const dn=done(h,d);popClose();if(dn){haptic(true);burst(x,y,true)}else haptic(false);render();
     };
+    if(t.dataset.ap!==undefined){
+      e.stopPropagation();sel=Number(t.dataset.ap);if(sel<0)sel=null;chosen=true;
+      const h2=hOf(),lk2=Object.keys(LV).filter(k=>k in h2.levels),l2=log(d,h0.id);
+      const num2=h2.track==='num'&&((l2?l2.c||0:0)+1>=h2.goal),lv2=lk2.length>1&&h2.track!=='num';
+      if(num2||lv2){draw();return}      /* 숫자·난이도를 더 골라야 하면 아래에 이어서 보여줌 */
+      return fin(lk2.length===1?{lv:lk2[0]}:{});   /* 아니면 고르는 즉시 체크 */
+    }
     if(t.dataset.apl)return fin({lv:t.dataset.apl});
     if(t.dataset.apdone)return fin(lks.length===1?{lv:lks[0]}:{});
     if(t.dataset.ok){
@@ -966,7 +970,7 @@ function drawForm(){
   }
   o+=`</div><div class="sec">✅ 언제 할래요?<input type="text" data-f="when" maxlength="20" placeholder="예: 8:00, 출근길" value="${esc(F.when)}" style="margin:6px 0"><div class="chips">${['일어나자마자','출근길','점심 먹고','저녁밥 먹고','자기 전','수시로'].map(w=>fchip('when',w,w,F.when===w)).join('')}</div></div></div>`;
   o+=`<div class="card">${sw('track','📊 기록 방식',F.track)}${F.track?`<div class="sec"><div class="chips">${fchip('track','num','숫자 기록',F.track==='num')}${fchip('track','time','시각 기록',F.track==='time')}</div><p class="hint">${F.track==='num'?'달성할 때 숫자를 적어요. (예: 136쪽, 59kg)':'달성한 시각이 자동으로 찍혀요.'}</p>${F.track==='num'?`<span class="lab" style="display:block;margin:10px 0 6px;font-size:12px;color:var(--sub)">단위 (선택)</span><input type="text" data-f="unit" maxlength="6" placeholder="예: kg, 쪽, 분" value="${esc(F.unit||'')}" aria-label="단위"><div class="chips" style="margin-top:8px">${units().map(u=>fchip('unit',u,u,F.unit===u)).join('')}</div><p class="hint">단위 목록은 관리 › 단위 관리에서 바꿔요.${F.unit==='mmHg'?' mmHg를 고르면 기록할 때 수축기·이완기 두 칸이 나와요.':''}</p>`:''}</div>`:''}</div>`;
-  o+=`<div class="card"><div class="sec">🎚️ 난이도<div class="chips" style="margin:6px 0">${Object.keys(LV).map(k=>fchip('lv',k,LV[k],k in F.levels)).join('')}</div>${Object.keys(LV).filter(k=>k in F.levels).map(k=>`<div class="lvin"><span class="badge ${k}">${LV[k]}</span><input type="text" data-f="lv:${k}" maxlength="20" placeholder="${F.track==='num'?{mini:'가볍게 기준 (예: 3장 이하)',plus:'보통 기준 (예: 7장)',max:'도전 기준 (예: 10장 이상)'}[k]:{mini:'가볍게: 못 미칠 때 할 일',plus:'보통: 기본으로 할 일',max:'도전: 더 해낼 일'}[k]}" aria-label="${LV[k]} 내용" value="${esc(F.levels[k])}"></div>`).join('')}<div class="lvguide"><b>가볍게</b> 힘든 날에도 이어 갈 최소 버전<br><b>보통</b> 일상적으로 하는 기본 버전<br><b>도전</b> 컨디션 좋은 날 도전하는 최고 버전</div><p class="hint">${F.track==='num'?'숫자 기록이면 단계마다 숫자와 기준을 적어요. 기록한 숫자에 맞춰 난이도가 자동으로 정해지고, 적은 글이 단계 옆에 보여요. (예: 가볍게 3장 이하, 보통 7장, 도전 10장 이상 — \'이상·이하·미만·초과\'만 자동 판정되고 \'~까지\'는 적용되지 않아요)':'두 단계 이상 고르면 목록에서 드롭다운으로 골라 체크해요.'}</p></div></div>${F.more?'':'<button class="ghost moreb" data-a="fmore">＋ 더 설정하기<small>대체 습관 · 태그 · 중요도 · 모드 · 시작일</small></button>'}`;
+  o+=`<div class="card"><div class="sec">🎚️ 난이도<div class="chips" style="margin:6px 0">${Object.keys(LV).map(k=>fchip('lv',k,LV[k],k in F.levels)).join('')}</div>${Object.keys(LV).filter(k=>k in F.levels).map(k=>`<div class="lvin"><span class="badge ${k}">${LV[k]}</span><input type="text" data-f="lv:${k}" maxlength="20" placeholder="${F.track==='num'?{mini:'가볍게 기준 (예: 3장 이하)',plus:'보통 기준 (예: 7장 이상)',max:'도전 기준 (예: 10장 초과)'}[k]:{mini:'가볍게: 못 미칠 때 할 일',plus:'보통: 기본으로 할 일',max:'도전: 더 해낼 일'}[k]}" aria-label="${LV[k]} 내용" value="${esc(F.levels[k])}"></div>`).join('')}<div class="lvguide"><b>가볍게</b> 힘든 날에도 이어 갈 최소 버전<br><b>보통</b> 일상적으로 하는 기본 버전<br><b>도전</b> 컨디션 좋은 날 도전하는 최고 버전</div><p class="hint">${F.track==='num'?'숫자 기록이면 단계마다 숫자가 들어간 기준을 적어요. 기록한 숫자에 맞춰 난이도가 자동으로 정해지고, 적은 글이 단계 옆에 보여요.<br>📌 숫자 뒤에 <b>이상·이하·미만·초과</b> 중 하나를 꼭 적어야 정확히 적용돼요. 이 네 가지 말만 인식하고, 안 적으면 ‘이상’으로 봐요. (예: 가볍게 3장 이하, 보통 7장 이상, 도전 10장 초과)':'두 단계 이상 고르면 목록에서 드롭다운으로 골라 체크해요.'}</p></div></div>${F.more?'':'<button class="ghost moreb" data-a="fmore">＋ 더 설정하기<small>대체 습관 · 태그 · 중요도 · 모드 · 시작일</small></button>'}`;
   if(F.more){o+=`<div class="card">${sw('altOn','⭕ 대체 습관',F.altOn)}`;
   if(F.altOn){
     o+=`<div class="sec"><p class="hint" style="margin-top:0">이 습관 대신 할 습관이에요. 그날 목록에서 고르면 이 습관 자리에 대신 나오고, 난이도도 따로 정할 수 있어요.</p>`+
@@ -1041,7 +1045,6 @@ document.addEventListener('input',e=>{
   if(t.dataset.mi){const m=S.modes[ui.openMode];if(m){m[t.dataset.mi]=v;save('modes')}return}
   if(t.dataset.me){ME[t.dataset.me]=v;return}
   if(t.id==='unitNew'){ui.unitNew=v;return}
-  if(t.id==='pasteIn'){ui.pasteTxt=v;return}
   if(t.id==='appNameIn'){S.settings.appName=v.slice(0,14);save('settings');paintName();return}
   if(t.dataset.ek){const e=v.trim(),ek=t.dataset.ek,isRt=ek==='rt'||ek==='ri'||ek==='mi';if((!isRt&&!F)||!/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(e)){t.value='';return}
     t.blur();useEmo(e);if(isRt)return setRtEmo(e);
