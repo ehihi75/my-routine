@@ -434,9 +434,8 @@ async function backup(){
   const filename='routine-backup-'+today()+'.json',data=bkJson();
   let file=null;
   try{file=new File([data],filename,{type:'application/json'})}catch(e){}
-  /* 1단계: 홈 화면 앱이면 공유 시트 (.json 실패 시 안드로이드 호환용 .txt 재시도, 사용자 취소 시에만 멈춤) */
-  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
-  if(standalone&&navigator.canShare&&navigator.share){
+  /* 1단계: 공유 시트 (.json 실패 시 안드로이드 호환용 .txt 재시도, 사용자 취소 시에만 멈춤) */
+  if(navigator.canShare&&navigator.share){
     for(const f of [file,(()=>{try{return new File([data],'routine-backup-'+today()+'.txt',{type:'text/plain'})}catch(e){return null}})()]){
       if(!f)continue;
       try{
