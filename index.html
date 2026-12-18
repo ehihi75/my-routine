@@ -434,12 +434,15 @@ async function backup(){
   const filename='routine-backup-'+today()+'.json',data=bkJson();
   let file=null;
   try{file=new File([data],filename,{type:'application/json'})}catch(e){}
-  /* 1단계: 홈 화면 앱이면 공유 시트. 실패해도 2단계로 넘어감 (사용자가 직접 취소한 경우만 멈춤) */
+  /* 1단계: 홈 화면 앱이면 공유 시트 (.json 실패 시 안드로이드 호환용 .txt 재시도, 사용자 취소 시에만 멈춤) */
   const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
-  if(file&&standalone&&navigator.canShare&&navigator.share){
-    try{
-      if(navigator.canShare({files:[file]})){await navigator.share({files:[file],title:filename});markBackup();toast('백업 파일을 저장했어요.');return}
-    }catch(e){if(e&&e.name==='AbortError')return toast('백업을 취소했어요.')}
+  if(standalone&&navigator.canShare&&navigator.share){
+    for(const f of [file,(()=>{try{return new File([data],'routine-backup-'+today()+'.txt',{type:'text/plain'})}catch(e){return null}})()]){
+      if(!f)continue;
+      try{
+        if(navigator.canShare({files:[f]})){await navigator.share({files:[f],title:f.name});markBackup();toast('백업 파일을 저장했어요.');return}
+      }catch(e){if(e&&e.name==='AbortError')return toast('백업을 취소했어요.')}
+    }
   }
   /* 2단계: 일반 파일 다운로드 */
   try{
@@ -720,7 +723,7 @@ function manage(){
   sec('unit','📏 단위 관리',units().length+'개',`<p class="hint" style="margin-top:0">습관의 숫자 기록에서 고르는 단위예요. 누르면 삭제할 수 있어요. 이미 그 단위를 쓰는 습관은 그대로예요.</p><div class="chips" style="gap:8px;padding:4px 0">${units().map(u=>`<button class="chip uchip dd" data-a="unitPop" data-v="${esc(u)}" style="min-height:40px;font-size:15px;padding:6px 18px">${esc(u)}</button>`).join('')||'<span class="hint">단위가 없어요.</span>'}</div><div class="addline"><input type="text" id="unitNew" maxlength="6" placeholder="새 단위 (예: mg/dL)" aria-label="새 단위" value="${esc(ui.unitNew||'')}"><button class="chip" data-a="unitAdd" style="min-height:44px">＋ 추가</button></div>`)+
   sec('font','🔠 글씨 크기',fontSize()==='big'?'크게':'보통',`<p class="hint" style="margin-top:0">달력·주간 표·아래 메뉴는 그대로 두고, 루틴 이름과 설명 글씨만 커져요.</p><div class="seg" style="margin-top:4px"><button data-a="fontSize" data-v="normal" aria-pressed="${fontSize()!=='big'}">보통</button><button data-a="fontSize" data-v="big" aria-pressed="${fontSize()==='big'}">크게</button></div>`)+
   sec('me','✏️ 앱 이름',appName(),`<p class="hint" style="margin-top:0">위쪽에 보이는 이름이에요. 내 이름으로 바꿔 보세요.</p><input type="text" id="appNameIn" maxlength="14" placeholder="나의 루틴" aria-label="앱 이름" value="${esc(S.settings.appName||'')}">`)+
-  sec('backup','💾 백업·복원','',`<p class="hint" style="margin-top:0">습관과 기록을 파일 하나로 저장해 두고, 필요할 때 다시 불러와요.</p><button class="primary" data-a="backup">백업 파일 저장하기</button><button class="ghost" data-a="bkCopy">백업 글자 복사하기</button>${ui.copyBox?`<textarea class="bkta" id="copyBox" readonly onfocus="this.select()">${esc(ui.copyBox)}</textarea><p class="hint">위 글자 전체를 복사해서 카카오톡 ‘나와의 채팅’이나 메모에 붙여넣어 두세요.</p>`:''}<label class="ghost" style="display:grid;place-items:center;cursor:pointer">백업 파일 불러오기<input type="file" id="restoreIn" accept=".json,application/json" hidden></label><button class="ghost" data-a="pasteToggle">붙여넣기로 복원</button>${ui.pasteOpen?`<textarea class="bkta" id="pasteIn" placeholder="복사해 둔 백업 글자를 여기에 붙여넣어 주세요" aria-label="백업 글자 붙여넣기">${esc(ui.pasteTxt||'')}</textarea><button class="primary" style="margin-top:8px" data-a="pasteGo">확인</button>`:''}${ui.restore?`<div class="notice" style="margin:10px 0 0">${esc(String(ui.restore.at||'').slice(0,10))} 백업 · 습관 ${Object.keys(ui.restore.data.habits).length}개<br><b>지금 있는 습관과 기록은 모두 이 파일 내용으로 바뀌어요.</b></div><button class="ghost danger" data-a="restoreGo">이 내용으로 바꾸기</button><button class="ghost" data-a="restoreNo">취소</button>`:''}`)+
+  sec('backup','💾 백업·복원','',`<p class="hint" style="margin-top:0">습관과 기록을 파일 하나로 저장해 두고, 필요할 때 다시 불러와요.</p><button class="primary" data-a="backup">백업 파일 저장하기</button><button class="ghost" data-a="bkCopy">백업 글자 복사하기</button>${ui.copyBox?`<textarea class="bkta" id="copyBox" readonly onfocus="this.select()">${esc(ui.copyBox)}</textarea><p class="hint">위 글자 전체를 복사해서 카카오톡 ‘나와의 채팅’이나 메모에 붙여넣어 두세요.</p>`:''}<label class="ghost" style="display:grid;place-items:center;cursor:pointer">백업 파일 불러오기<input type="file" id="restoreIn" accept=".json,.txt,application/json,text/plain" hidden></label><button class="ghost" data-a="pasteToggle">붙여넣기로 복원</button>${ui.pasteOpen?`<textarea class="bkta" id="pasteIn" placeholder="복사해 둔 백업 글자를 여기에 붙여넣어 주세요" aria-label="백업 글자 붙여넣기">${esc(ui.pasteTxt||'')}</textarea><button class="primary" style="margin-top:8px" data-a="pasteGo">확인</button>`:''}${ui.restore?`<div class="notice" style="margin:10px 0 0">${esc(String(ui.restore.at||'').slice(0,10))} 백업 · 습관 ${Object.keys(ui.restore.data.habits).length}개<br><b>지금 있는 습관과 기록은 모두 이 파일 내용으로 바뀌어요.</b></div><button class="ghost danger" data-a="restoreGo">이 내용으로 바꾸기</button><button class="ghost" data-a="restoreNo">취소</button>`:''}`)+
   sec('reset','🧹 처음부터 다시 시작','',`<p class="hint" style="margin-top:0">지금 있는 습관과 기록을 모두 지우고 새로 시작해요. 되돌릴 수 없으니 먼저 백업 파일을 저장해 두세요.</p>${ui.resetArm?`<div class="notice" style="margin:0 0 8px"><b>정말 모두 지울까요?</b></div><button class="ghost danger" data-a="resetGo">네, 모두 지우고 새로 시작</button><button class="ghost" data-a="resetNo">취소</button>`:`<button class="ghost danger" data-a="resetAsk">전체 초기화</button>`}`)+
   '';
 }
