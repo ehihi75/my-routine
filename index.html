@@ -259,6 +259,27 @@ button.altsel{border:1px solid var(--line);background:var(--bg);color:var(--sub)
 .wel h2{font-size:22px;margin:16px 0 6px}.wel p{color:var(--sub);font-size:14px;margin-bottom:18px}
 .wel input[type=text]{text-align:center;font-size:17px;margin-bottom:12px}
 .wel .hint{text-align:center;margin-top:12px}
+/* 글씨 크기 '크게': 고정 칸(달력·주간 표·하단 탭·날짜 줄·완료 칸)은 그대로, 글씨 위주만 +2px */
+html.big .mid .nm{font-size:16.5px}
+html.big .mid small,html.big .hm small{font-size:13.5px}
+html.big .hm{font-size:17px}
+html.big .hint,html.big .accH small{font-size:14px}
+html.big .notice{font-size:15px}
+html.big .lab,html.big .inl .lab{font-size:15px}
+html.big .primary{font-size:18px}
+html.big .ghost{font-size:17px}
+html.big .accH span{font-size:18px!important}
+html.big .row,html.big .todo .tx{font-size:17px}
+html.big .empty{font-size:17px}
+html.big .chip,html.big .inl .chip{font-size:15px}
+html.big #pop button{font-size:17px}
+html.big .nameBtn{font-size:14px}
+html.big .heroTop span{font-size:15px}
+html.big .wel p{font-size:16px}
+html.big .shead h3{font-size:19px}
+html.big .seg button{font-size:17px}
+html.big .srow div{font-size:16px}
+html.big #toast{font-size:15px}
 </style>
 <div class="wrap">
   <header>
@@ -285,6 +306,7 @@ button.altsel{border:1px solid var(--line);background:var(--bg);color:var(--sub)
   <p>내 습관과 루틴을 체크하는 앱이에요.<br>기록은 이 휴대폰 안에만 저장돼요.</p>
   <input type="text" id="welName" maxlength="14" placeholder="나의 루틴" aria-label="앱 이름" autocomplete="off">
   <button class="primary" data-a="welStart">새로 시작하기</button>
+  <button class="ghost" data-a="welBasic" style="border-color:var(--main);color:var(--main);font-weight:700">기본 루틴으로 바로 시작하기<br><small style="font-weight:400;color:var(--sub)">날샘 묵상 · 기도 생활 · 성경 읽기</small></button>
   <label class="ghost" style="display:grid;place-items:center;cursor:pointer">백업 파일이 있어요 (불러오기)<input type="file" id="welFile" accept=".json,application/json" hidden></label>
   <p class="hint">앱 이름은 나중에 위쪽 이름을 눌러 바꿀 수 있어요.</p>
 </div></div>
@@ -652,6 +674,7 @@ function manage(){
   sec('rt','🔄 루틴',Object.keys(S.routines).length+'개',`<p class="hint" style="margin-top:0">습관 여러 개를 묶어서 루틴으로 만들어요. 루틴을 체크하면 안의 습관이 한꺼번에 체크되고, 통계에는 습관별로 따로 들어가요. 습관은 한 루틴에만 넣을 수 있어요.</p>`+Object.values(S.routines).map(r=>{const op=ui.openRt===r.id;return `${swpO('rt',r.id)}<button class="hm" data-a="rtPick" data-v="${r.id}" aria-expanded="${op}">${esc(r.emoji)} ${esc(r.name)}<small>습관 ${r.habits.filter(i=>S.habits[i]).length}개</small></button><em style="font-style:normal;color:var(--sub);font-size:12px">${op?'▲':'▼'}</em>${swpC}`+(op?`<div class="inl"><div class="mname"><button class="round mem" data-a="rtEmo" data-v="${r.id}" aria-label="이모지 고르기" style="font-size:20px;border-radius:14px;height:38px">${esc(r.emoji)}</button><input type="text" data-ri="name" maxlength="14" aria-label="루틴 이름" onfocus="this.select()" value="${esc(r.name)}"></div>${ui.rtEmo===r.id?picker('ri',r.emoji):''}<div class="row"><span>⏰ 마감 시각</span><input type="time" data-ri="by" aria-label="마감 시각" value="${esc(r.by||'')}"></div><span class="lab">들어갈 습관</span><div class="chips">${hs.map(h=>`<button class="chip" data-a="rtHab" data-v="${r.id}" data-id="${h.id}" aria-pressed="${r.habits.includes(h.id)}">${esc(h.emoji+' '+h.name)}</button>`).join('')||'<span class="hint">아직 습관이 없어요.</span>'}</div><button class="mdel" data-a="rtDel" data-v="${r.id}">${ui.delArm===r.id?'정말 삭제':'이 루틴 삭제'}</button></div>`:'')}).join('')+`<div class="row"><button class="chip" data-a="rtNew">＋ 루틴 추가</button></div>`)+
   sec('habit','📋 습관 관리',hs.filter(h=>!h.hidden).length+'/'+hs.length+'개 표시',`<p class="hint" style="margin-top:0">스위치를 끄면 목록과 달성률에서 숨겨져요. 기록은 그대로 남아요. 줄을 누르면 수정, 왼쪽으로 밀면 삭제예요.</p>${hs.map(h=>`${swpO('habit',h.id)}<button class="hm${h.hidden?' dim':''}" data-a="edit" data-id="${h.id}">${esc(h.emoji)} ${esc(h.name)}<small>${esc([h.when,repeatText(h)].filter(Boolean).join(' · '))}</small></button><button class="sw" role="switch" data-a="hideTog" data-id="${h.id}" aria-checked="${!h.hidden}" aria-label="${esc(h.name)} 보이기"></button>${swpC}`).join('')||'<div class="empty">아직 습관이 없어요.</div>'}`)+
   sec('unit','📏 단위 관리',units().length+'개',`<p class="hint" style="margin-top:0">습관의 숫자 기록에서 고르는 단위예요. 누르면 삭제할 수 있어요. 이미 그 단위를 쓰는 습관은 그대로예요.</p><div class="chips" style="gap:8px;padding:4px 0">${units().map(u=>`<button class="chip uchip dd" data-a="unitPop" data-v="${esc(u)}" style="min-height:40px;font-size:15px;padding:6px 18px">${esc(u)}</button>`).join('')||'<span class="hint">단위가 없어요.</span>'}</div><div class="addline"><input type="text" id="unitNew" maxlength="6" placeholder="새 단위 (예: mg/dL)" aria-label="새 단위" value="${esc(ui.unitNew||'')}"><button class="chip" data-a="unitAdd" style="min-height:44px">＋ 추가</button></div>`)+
+  sec('font','🔠 글씨 크기',fontSize()==='big'?'크게':'보통',`<p class="hint" style="margin-top:0">달력·주간 표·아래 메뉴는 그대로 두고, 루틴 이름과 설명 글씨만 커져요.</p><div class="seg" style="margin-top:4px"><button data-a="fontSize" data-v="normal" aria-pressed="${fontSize()!=='big'}">보통</button><button data-a="fontSize" data-v="big" aria-pressed="${fontSize()==='big'}">크게</button></div>`)+
   sec('me','✏️ 앱 이름',appName(),`<p class="hint" style="margin-top:0">위쪽에 보이는 이름이에요. 내 이름으로 바꿔 보세요.</p><input type="text" id="appNameIn" maxlength="14" placeholder="나의 루틴" aria-label="앱 이름" value="${esc(S.settings.appName||'')}">`)+
   sec('backup','💾 백업·복원','',`<p class="hint" style="margin-top:0">습관과 기록을 파일 하나로 저장해 두고, 필요할 때 다시 불러와요.</p><button class="primary" data-a="backup">백업 파일 저장하기</button><label class="ghost" style="display:grid;place-items:center;cursor:pointer">백업 파일 불러오기<input type="file" id="restoreIn" accept=".json,application/json" hidden></label>${ui.restore?`<div class="notice" style="margin:10px 0 0">${esc(String(ui.restore.at||'').slice(0,10))} 백업 · 습관 ${Object.keys(ui.restore.data.habits).length}개<br><b>지금 있는 습관과 기록은 모두 이 파일 내용으로 바뀌어요.</b></div><button class="ghost danger" data-a="restoreGo">이 내용으로 바꾸기</button><button class="ghost" data-a="restoreNo">취소</button>`:''}`)+
   sec('reset','🧹 처음부터 다시 시작','',`<p class="hint" style="margin-top:0">지금 있는 습관과 기록을 모두 지우고 새로 시작해요. 되돌릴 수 없으니 먼저 백업 파일을 저장해 두세요.</p>${ui.resetArm?`<div class="notice" style="margin:0 0 8px"><b>정말 모두 지울까요?</b></div><button class="ghost danger" data-a="resetGo">네, 모두 지우고 새로 시작</button><button class="ghost" data-a="resetNo">취소</button>`:`<button class="ghost danger" data-a="resetAsk">전체 초기화</button>`}`)+
@@ -660,7 +683,7 @@ function manage(){
 function render(){
   popClose();
   if(F)return;
-  applyColor();openRow=null;paintName();
+  applyColor();openRow=null;paintName();applyFont();
   $('title').textContent=ui.tab==='set'?'관리':ui.tab==='stat'?'통계':`${dt(ui.date).getFullYear()}년 ${dt(ui.date).getMonth()+1}월 ▾`;
   const os=document.querySelector('.strip'),oa=os&&os.dataset.anchor,ol=os&&os.scrollLeft;
   $('main').innerHTML=ui.tab==='home'?home():ui.tab==='stat'?stats():manage();
@@ -1035,6 +1058,8 @@ function act(a,v,id,el){
   if(a==='unitPop')return popOpen(el,[{v:'del',html:'<span class="delpop">🗑️ 삭제</span>'}],()=>{if(!ready)return toast('불러온 뒤에 눌러 주세요.');S.settings.units=units().filter(x=>x!==v);save('settings');render()});
   if(a==='nameGo'){ui.tab='set';ui.setOpen=ui.setOpen||{};ui.setOpen.me=true;ui.restore=null;scrollTo(0,0);render();setTimeout(()=>{const i=$('appNameIn');if(i)i.focus()},50);return}
   if(a==='welStart')return welStart();
+  if(a==='welBasic')return welStart(true);
+  if(a==='fontSize'){S.settings.fontSize=v==='big'?'big':'normal';lsSet(FKEY,S.settings.fontSize);save('settings');return render()}
   if(a==='resetAsk'){ui.resetArm=true;return render()}
   if(a==='resetNo'){ui.resetArm=false;return render()}
   if(a==='resetGo')return resetAll();
@@ -1226,13 +1251,28 @@ function paintName(){
   if(document.title!==n)document.title=n;
   const m=document.querySelector('meta[name="apple-mobile-web-app-title"]');if(m&&m.content!==n)m.content=n;
 }
+const FKEY='routine-font-v1';
+const fontSize=()=>(S.settings&&S.settings.fontSize)||lsGet(FKEY)||'normal';
+function applyFont(){document.documentElement.classList.toggle('big',fontSize()==='big')}
 const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
 function showWelcome(){$('welName').value='';$('welcome').hidden=false}
-function welStart(){
+const BASIC=[['🕯️','날샘 묵상','일어나자마자'],['🙏','기도 생활','수시로'],['📖','성경 읽기','틈날 때']];
+function addBasic(){
+  const b=blank();b.start=today();
+  let o=habits().reduce((m,h)=>Math.max(m,h.order),0);
+  BASIC.forEach(([emoji,name,when])=>{
+    const id=uid()+Math.random().toString(36).slice(2,5);
+    S.habits[id]={...JSON.parse(JSON.stringify(b)),id,emoji,name,when,order:++o};
+  });
+  save('habits');
+}
+function welStart(basic){
   const n=$('welName').value.trim().slice(0,14);
   if(n)S.settings.appName=n;
-  lsSet(WKEY,'1');save('settings');$('welcome').hidden=true;paintName();render();
+  if(basic===true&&!Object.keys(S.habits).length)addBasic();
+  lsSet(WKEY,'1');save('settings');$('welcome').hidden=true;paintName();ui.tab='home';render();
+  if(basic===true)toast('기본 루틴 3가지를 등록했어요.');
 }
 async function welImport(file){
   try{
@@ -1259,7 +1299,7 @@ function setupManifest(){
   }catch(e){}
 }
 function start(){
-  setupManifest();
+  applyFont();setupManifest();
   try{Object.assign(S,JSON.parse(lsGet(KEY))||{})}catch(e){}
   for(const k of ['habits','modes','dayMode','settings','routines','days'])if(!S[k]||typeof S[k]!=='object')S[k]={};
   persist=async()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){throw e}};
