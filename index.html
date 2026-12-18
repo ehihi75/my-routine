@@ -447,34 +447,10 @@ async function backup(){
   try{
     const u=URL.createObjectURL(file||new Blob([data],{type:'application/json'})),l=document.createElement('a');
     l.href=u;l.download=filename;document.body.append(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(u),10000);
-    markBackup();toast('백업 파일을 내보냈어요. 안 보이면 아래 ‘백업 글자 복사하기’를 써 보세요.');
+    markBackup();toast('백업 파일을 저장했어요.');
   }catch(e){
-    ui.copyBox=data;ui.setOpen=ui.setOpen||{};ui.setOpen.backup=true;
-    if(ui.tab!=='set'){ui.tab='set';scrollTo(0,0)}
-    render();toast('파일 저장이 막혀 있어요. 아래 ‘백업 글자 복사하기’를 써 주세요.');
+    toast('파일 저장을 지원하지 않는 환경이에요. 사파리나 크롬에서 열어 주세요.');
   }
-}
-async function copyBackup(){
-  const data=bkJson();
-  let ok=false;
-  try{if(navigator.clipboard&&navigator.clipboard.writeText){await navigator.clipboard.writeText(data);ok=true}}catch(e){}
-  if(!ok){
-    try{
-      const t=document.createElement('textarea');t.value=data;t.setAttribute('readonly','');t.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px';
-      document.body.append(t);t.focus();t.select();t.setSelectionRange(0,t.value.length);ok=document.execCommand('copy');t.remove();
-    }catch(e){}
-  }
-  if(ok){markBackup();ui.copyBox=null;render();return toast('백업 글자를 복사했어요. 카카오톡 나와의 채팅 등에 붙여넣어 보관하세요.')}
-  ui.copyBox=data;render();toast('자동 복사가 안 돼요. 아래 글자를 길게 눌러 전체 선택 후 복사해 주세요.');
-}
-function pasteRestore(){
-  const t=(ui.pasteTxt||'').trim();
-  if(!t)return toast('붙여넣은 글자가 없어요.');
-  try{
-    const b=JSON.parse(t);
-    if(!validBackup(b))throw 0;
-    ui.restore=b;ui.pasteTxt='';ui.pasteOpen=false;render();
-  }catch(e){toast('백업 글자가 올바르지 않아요. 처음부터 끝까지 전부 붙여넣었는지 확인해 주세요.')}
 }
 function validBackup(b){const o=x=>!!x&&typeof x==='object'&&!Array.isArray(x);return !!b&&b.app==='kyunga-routine'&&o(b.data)&&['habits','modes','dayMode','settings','routines','days'].every(k=>o(b.data[k]))&&Object.keys(b.data.days).every(m=>/^\d{4}-\d{2}$/.test(m))}
 async function readBackup(file){
@@ -722,7 +698,7 @@ function manage(){
   sec('unit','📏 단위 관리',units().length+'개',`<p class="hint" style="margin-top:0">습관의 숫자 기록에서 고르는 단위예요. 누르면 삭제할 수 있어요. 이미 그 단위를 쓰는 습관은 그대로예요.</p><div class="chips" style="gap:8px;padding:4px 0">${units().map(u=>`<button class="chip uchip dd" data-a="unitPop" data-v="${esc(u)}" style="min-height:40px;font-size:15px;padding:6px 18px">${esc(u)}</button>`).join('')||'<span class="hint">단위가 없어요.</span>'}</div><div class="addline"><input type="text" id="unitNew" maxlength="6" placeholder="새 단위 (예: mg/dL)" aria-label="새 단위" value="${esc(ui.unitNew||'')}"><button class="chip" data-a="unitAdd" style="min-height:44px">＋ 추가</button></div>`)+
   sec('font','🔠 글씨 크기',fontSize()==='big'?'크게':'보통',`<p class="hint" style="margin-top:0">달력·주간 표·아래 메뉴는 그대로 두고, 루틴 이름과 설명 글씨만 커져요.</p><div class="seg" style="margin-top:4px"><button data-a="fontSize" data-v="normal" aria-pressed="${fontSize()!=='big'}">보통</button><button data-a="fontSize" data-v="big" aria-pressed="${fontSize()==='big'}">크게</button></div>`)+
   sec('me','✏️ 앱 이름',appName(),`<p class="hint" style="margin-top:0">위쪽에 보이는 이름이에요. 내 이름으로 바꿔 보세요.</p><input type="text" id="appNameIn" maxlength="14" placeholder="나의 루틴" aria-label="앱 이름" value="${esc(S.settings.appName||'')}">`)+
-  sec('backup','💾 백업·복원','',`<p class="hint" style="margin-top:0">습관과 기록을 파일 하나로 저장해 두고, 필요할 때 다시 불러와요.</p><button class="primary" data-a="backup">백업 파일 저장하기</button><button class="ghost" data-a="bkCopy">백업 글자 복사하기</button>${ui.copyBox?`<textarea class="bkta" id="copyBox" readonly onfocus="this.select()">${esc(ui.copyBox)}</textarea><p class="hint">위 글자 전체를 복사해서 카카오톡 ‘나와의 채팅’이나 메모에 붙여넣어 두세요.</p>`:''}<label class="ghost" style="display:grid;place-items:center;cursor:pointer">백업 파일 불러오기<input type="file" id="restoreIn" accept=".json,.txt,application/json,text/plain" hidden></label><button class="ghost" data-a="pasteToggle">붙여넣기로 복원</button>${ui.pasteOpen?`<textarea class="bkta" id="pasteIn" placeholder="복사해 둔 백업 글자를 여기에 붙여넣어 주세요" aria-label="백업 글자 붙여넣기">${esc(ui.pasteTxt||'')}</textarea><button class="primary" style="margin-top:8px" data-a="pasteGo">확인</button>`:''}${ui.restore?`<div class="notice" style="margin:10px 0 0">${esc(String(ui.restore.at||'').slice(0,10))} 백업 · 습관 ${Object.keys(ui.restore.data.habits).length}개<br><b>지금 있는 습관과 기록은 모두 이 파일 내용으로 바뀌어요.</b></div><button class="ghost danger" data-a="restoreGo">이 내용으로 바꾸기</button><button class="ghost" data-a="restoreNo">취소</button>`:''}`)+
+  sec('backup','💾 백업·복원','',`<p class="hint" style="margin-top:0">습관과 기록을 파일 하나로 저장해 두고, 필요할 때 다시 불러와요.</p><button class="primary" data-a="backup">백업 파일 저장하기</button><label class="ghost" style="display:grid;place-items:center;cursor:pointer">백업 파일 불러오기<input type="file" id="restoreIn" accept=".json,.txt,application/json,text/plain" hidden></label>${ui.restore?`<div class="notice" style="margin:10px 0 0">${esc(String(ui.restore.at||'').slice(0,10))} 백업 · 습관 ${Object.keys(ui.restore.data.habits).length}개<br><b>지금 있는 습관과 기록은 모두 이 파일 내용으로 바뀌어요.</b></div><button class="ghost danger" data-a="restoreGo">이 내용으로 바꾸기</button><button class="ghost" data-a="restoreNo">취소</button>`:''}`)+
   sec('reset','🧹 처음부터 다시 시작','',`<p class="hint" style="margin-top:0">지금 있는 습관과 기록을 모두 지우고 새로 시작해요. 되돌릴 수 없으니 먼저 백업 파일을 저장해 두세요.</p>${ui.resetArm?`<div class="notice" style="margin:0 0 8px"><b>정말 모두 지울까요?</b></div><button class="ghost danger" data-a="resetGo">네, 모두 지우고 새로 시작</button><button class="ghost" data-a="resetNo">취소</button>`:`<button class="ghost danger" data-a="resetAsk">전체 초기화</button>`}`)+
   '';
 }
@@ -1104,9 +1080,6 @@ function act(a,v,id,el){
   if(a==='backup')return backup();
   if(a==='unitPop')return popOpen(el,[{v:'del',html:'<span class="delpop">🗑️ 삭제</span>'}],()=>{if(!ready)return toast('불러온 뒤에 눌러 주세요.');S.settings.units=units().filter(x=>x!==v);save('settings');render()});
   if(a==='nameGo'){ui.tab='set';ui.setOpen=ui.setOpen||{};ui.setOpen.me=true;ui.restore=null;scrollTo(0,0);render();setTimeout(()=>{const i=$('appNameIn');if(i)i.focus()},50);return}
-  if(a==='bkCopy')return copyBackup();
-  if(a==='pasteToggle'){ui.pasteOpen=!ui.pasteOpen;return render()}
-  if(a==='pasteGo')return pasteRestore();
   if(a==='bkNow'){modalClose();return backup()}
   if(a==='bkLater'){lsSet(NKEY,today());return modalClose()}
   if(a==='updOk'){modalClose();return showBkPopup()}
@@ -1118,7 +1091,7 @@ function act(a,v,id,el){
   if(a==='resetGo')return resetAll();
   if(a==='restoreGo'){restore()}
   if(a==='restoreNo'){ui.restore=null}
-  if(a==='tab'){ui.resetArm=false;ui.restore=null;ui.copyBox=null;ui.rtEmo=null;ui.tab=v;ui.sort=false;ui.date=today();ui.month=ui.date.slice(0,7);ui.year=undefined;scrollTo(0,0)}
+  if(a==='tab'){ui.resetArm=false;ui.restore=null;ui.rtEmo=null;ui.tab=v;ui.sort=false;ui.date=today();ui.month=ui.date.slice(0,7);ui.year=undefined;scrollTo(0,0)}
   if(a==='view'){ui.view=v;ui.sort=false;ui.month=ui.date.slice(0,7)}
   if(a==='time')ui.time=ui.time===v?'':v;
   if(a==='tag')ui.tag=ui.tag===v?'':v;
