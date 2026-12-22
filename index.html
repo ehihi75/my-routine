@@ -252,7 +252,7 @@ button.altsel{border:1px solid var(--line);background:var(--bg);color:var(--sub)
 .two2{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cardmini{background:var(--bg);border-radius:14px;padding:10px 12px}.cardmini small{display:block;color:var(--sub);font-size:12px}.cardmini b{font-size:15px}
 .more{display:block;width:100%;height:auto;font-size:13px;line-height:1.2;margin-top:10px;padding:11px;border:1px solid var(--line);border-radius:16px;color:var(--sub);font-weight:600}
 #dial{position:fixed;inset:0;z-index:4;background:rgba(45,38,70,.5)}.dopt{position:absolute;right:max(16px,calc(50vw - 214px));display:flex;align-items:center;gap:12px;color:#fff;text-align:right}.dopt b{display:block;font-size:17px}.dopt small{display:block;font-size:13px;opacity:.9}.dopt button{width:56px;height:56px;border-radius:50%;background:var(--card);font-size:24px;box-shadow:0 4px 14px rgba(0,0,0,.25)}.dopt:first-child button{background:var(--soft)}
-.fab{transition:transform .2s}#pop .apc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}#pop .apc button{min-height:34px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);font-size:13px;display:inline-flex;white-space:nowrap}#pop .apc button.on{background:var(--main);color:#fff;border-color:var(--main);font-weight:700}#pop:has(.apop){min-width:0;padding:8px;border-radius:14px}.apop .err{font-size:12px;padding:2px 4px 0}.mhd .ymt{width:auto;height:auto;min-height:32px;border-radius:10px;white-space:nowrap;font-size:14px;font-weight:700;color:var(--ink)}.alts{display:inline-flex;margin:0 0 0 6px;vertical-align:middle}.res{display:inline-block;font-size:12.5px;font-weight:700;color:var(--main);background:var(--soft);border-radius:8px;padding:1px 8px;margin-left:6px;white-space:nowrap;vertical-align:1px}.item.prog{background:linear-gradient(90deg,color-mix(in srgb,var(--main) 24%,#fff) var(--pg),var(--card) var(--pg));transition:background .3s}body.dialopen .fab{z-index:5;transform:rotate(45deg)}
+.fab{transition:transform .2s}.mhd .ymt{width:auto;height:auto;min-height:32px;border-radius:10px;white-space:nowrap;font-size:14px;font-weight:700;color:var(--ink)}.alts{display:inline-flex;margin:0 0 0 6px;vertical-align:middle}.res{display:inline-block;font-size:12.5px;font-weight:700;color:var(--main);background:var(--soft);border-radius:8px;padding:1px 8px;margin-left:6px;white-space:nowrap;vertical-align:1px}.item.prog{background:linear-gradient(90deg,color-mix(in srgb,var(--main) 24%,#fff) var(--pg),var(--card) var(--pg));transition:background .3s}body.dialopen .fab{z-index:5;transform:rotate(45deg)}
 .pop2{position:fixed;inset:0;z-index:90;background:rgba(45,38,70,.5);display:flex;align-items:center;justify-content:center;padding:20px}
 .pop2>div{background:var(--card);border-radius:24px;padding:22px 20px 16px;width:100%;max-width:380px;max-height:90%;overflow:auto;box-shadow:0 14px 40px rgba(40,30,80,.3)}
 .pop2 h3{font-size:19px;margin-bottom:10px;text-align:center}
@@ -287,6 +287,21 @@ html.big .shead h3{font-size:19px}
 html.big .seg button{font-size:17px}
 html.big .srow div{font-size:16px}
 html.big #toast{font-size:15px}
+.apr{display:flex;align-items:center;gap:8px;padding:2px 0;margin-bottom:4px}
+#pop .apn{width:86px;flex:none;min-height:36px;padding:2px 4px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+.apr.on .apn{color:var(--main)}
+.apf{position:relative;display:flex;align-items:center;gap:4px;flex:1;min-width:0;height:36px;border:1px solid var(--line);border-radius:11px;background:var(--card);padding:0 10px}
+.apf input{flex:1;min-width:0;width:100%;height:34px;border:0;background:transparent;font-size:16px;padding:0;box-shadow:none;outline:0}
+.apf .apu{font-size:13px;font-weight:700;color:var(--sub);white-space:nowrap}
+.apf .sl{color:var(--sub)}
+.apf.dis{background:var(--bg);opacity:.6}
+.apl{position:relative;display:flex;flex:1;flex-direction:row;gap:4px}
+.apl.dis{opacity:.55}
+#pop .apl button{min-height:34px;padding:2px 6px;justify-content:center}
+.apl button span:not(.badge){display:none}
+.apo{position:absolute;inset:0;z-index:2}
+#pop:has(.apop){min-width:0;padding:8px;border-radius:14px}
+.apop .err{font-size:12px;padding:2px 4px 0}
 </style>
 <div class="wrap">
   <header>
@@ -837,20 +852,22 @@ function popOpen(anchor,items,pick){
 }
 function lvItems(h,cur){return Object.keys(LV).filter(k=>k in h.levels).map(k=>({v:k,on:k===cur,html:`<span class="badge ${k}" style="margin:0">${LV[k]}</span><span>${esc(h.levels[k]||'')}</span>`}))}
 function altPop(h0,extra,el){
-  const d=ui.date,r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,anchor=el.closest('.swp').querySelector('.nm')||el,pk=h0.id+'|'+d,p0=ui.pick[pk]||{};
-  let sel=null,chosen=false,vvOn=false;
-  const hOf=()=>{const a=sel!=null?h0.alts[sel]:null;return a?{...h0,name:a.name,emoji:a.emoji,levels:{...(a.levels||{})},unit:a.unit||unitOf({levels:a.levels||{},unit:''})||h0.unit}:h0};
+  const d=ui.date,r=el.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,anchor=el.closest('.swp').querySelector('.nm')||el,pk=h0.id+'|'+d;
+  let cur=-2,vvOn=false;
+  const hFor=i=>{const a=i>=0?h0.alts[i]:null;return a?{...h0,name:a.name,emoji:a.emoji,levels:{...(a.levels||{})},unit:a.unit||unitOf({levels:a.levels||{},unit:''})||h0.unit}:h0};
+  const info=i=>{const h=hFor(i),lks=Object.keys(LV).filter(k=>k in h.levels),u=unitOf(h),l=log(d,h0.id);return{h,lks,u,bp:u==='mmHg',needNum:h.track==='num'&&((l?l.c||0:0)+1>=h.goal),lvl:lks.length>1&&h.track!=='num'}};
   const draw=()=>{
-    const h=hOf(),lks=Object.keys(LV).filter(k=>k in h.levels),u=unitOf(h),bp=u==='mmHg',l=log(d,h0.id),needNum=chosen&&h.track==='num'&&((l?l.c||0:0)+1>=h.goal),cs=chosen?(sel==null?-1:sel):-2;
-    const chips=`<div class="apc">${[{emoji:h0.emoji,name:'기본'},...h0.alts].map((a,i)=>`<button data-ap="${i-1}" class="${i-1===cs?'on':''}">${i?esc(a.emoji+' '):''}${esc(a.name)}</button>`).join('')}</div>`;
-    let body='';
-    if(!chosen)body='';
-    else if(needNum)body=`<div class="nrow"><input type="number" id="numIn2" inputmode="decimal" step="any" aria-label="숫자${u?' ('+esc(u)+')':''}" placeholder="${bp?'수축기':u?esc(u):'숫자'}">${bp?`<span class="nu">/</span><input type="number" id="numIn3" inputmode="decimal" step="any" aria-label="이완기 (mmHg)" placeholder="이완기">`:u?`<span class="nu">${esc(u)}</span>`:''}<button class="nok" data-ok="1" style="min-height:38px;justify-content:center">기록</button></div><p class="err" id="numErr2"></p>`;
-    else if(lks.length>1&&h.track!=='num')body=lvItems(h,'').map(i=>`<button data-apl="${esc(i.v)}">${i.html}</button>`).join('');
-    popEl.innerHTML=`<div class="apop${needNum?' numpop':''}" style="width:${bp?270:240}px">${chips}${body}</div>`;
+    const rows=[-1,...h0.alts.map((_,i)=>i)].map(i=>{
+      const a=i<0?{emoji:h0.emoji,name:'기본'}:h0.alts[i],f=info(i),on=i===cur;let fld='';
+      if(f.needNum)fld=`<div class="apf${on?'':' dis'}"><input type="number" ${on?'id="numIn2"':'disabled'} inputmode="decimal" step="any" placeholder="${f.bp?'수축기':'숫자'}" aria-label="${esc(a.name)} 숫자">${f.bp?`<span class="sl">/</span><input type="number" ${on?'id="numIn3"':'disabled'} inputmode="decimal" step="any" placeholder="이완기" aria-label="이완기">`:''}${f.u?`<span class="apu">${esc(f.u)}</span>`:''}${on?'':`<span class="apo" data-aprow="${i}"></span>`}</div>`;
+      else if(f.lvl)fld=`<div class="apl${on?'':' dis'}">${lvItems(f.h,'').map(it=>`<button data-apl="${esc(it.v)}" ${on?'':'disabled'}>${it.html}</button>`).join('')}${on?'':`<span class="apo" data-aprow="${i}"></span>`}</div>`;
+      return `<div class="apr${on?' on':''}"><button class="apn" data-ap="${i}">${esc(a.emoji+' '+a.name)}</button>${fld}</div>`;
+    }).join('');
+    const nn=cur>-2&&info(cur).needNum;
+    popEl.innerHTML=`<div class="apop${nn?' numpop':''}" style="width:280px">${rows}${nn?`<p class="err" id="numErr2"></p><button class="nok" data-ok="1" style="min-height:40px;justify-content:center;width:100%">기록</button>`:''}</div>`;
     popEl.hidden=false;popPlace(anchor,innerHeight*.66);
-    document.body.classList.toggle('numopen',needNum);
-    if(needNum){
+    document.body.classList.toggle('numopen',!!nn);
+    if(nn){
       const inp=$('numIn2');if(inp)inp.focus({preventScroll:true});
       const row=el.closest('.item')||anchor,run=()=>kbSettle(row);
       [0,120,300,600].forEach(t=>setTimeout(run,t));
@@ -859,28 +876,27 @@ function altPop(h0,extra,el){
   };
   draw();
   popEl.onclick=e=>{
-    const t=e.target.closest('button');if(!t)return;
-    const h=hOf(),lks=Object.keys(LV).filter(k=>k in h.levels);
+    const t=e.target.closest('button,.apo');if(!t||t.disabled)return;
     const fin=ex2=>{
+      const h=hFor(cur),sel=cur<0?null:cur;
       if(!check(h0)){popClose();return}
       ui.pick[pk]={...(ui.pick[pk]||{}),alt:sel};
       const ex={...extra,...(sel!=null?{alt:sel}:{}),...ex2};
-      if(ex2&&ex2.n!=null){const cur=log(d,h0.id)||{c:0},lvc=lvFromNum(h,ex2.n);setLog(d,h0.id,{...cur,...ex,...(lvc?{lv:lvc}:{}),c:(cur.c||0)+1,t:nowHM()})}
+      if(ex2&&ex2.n!=null){const c0=log(d,h0.id)||{c:0},lvc=lvFromNum(h,ex2.n);setLog(d,h0.id,{...c0,...ex,...(lvc?{lv:lvc}:{}),c:(c0.c||0)+1,t:nowHM()})}
       else complete(h,ex);
       const dn=done(h,d);popClose();if(dn){haptic(true);burst(x,y,true)}else haptic(false);render();
     };
-    if(t.dataset.ap!==undefined){
-      e.stopPropagation();sel=Number(t.dataset.ap);if(sel<0)sel=null;chosen=true;
-      const h2=hOf(),lk2=Object.keys(LV).filter(k=>k in h2.levels),l2=log(d,h0.id);
-      const num2=h2.track==='num'&&((l2?l2.c||0:0)+1>=h2.goal),lv2=lk2.length>1&&h2.track!=='num';
-      if(num2||lv2){draw();return}      /* 숫자·난이도를 더 골라야 하면 아래에 이어서 보여줌 */
-      return fin(lk2.length===1?{lv:lk2[0]}:{});   /* 아니면 고르는 즉시 체크 */
+    if(t.dataset.ap!==undefined||t.dataset.aprow!==undefined){
+      e.stopPropagation();
+      cur=Number(t.dataset.ap!==undefined?t.dataset.ap:t.dataset.aprow);
+      const f=info(cur);
+      if(!f.needNum&&!f.lvl)return fin(f.lks.length===1?{lv:f.lks[0]}:{});
+      draw();return;
     }
     if(t.dataset.apl)return fin({lv:t.dataset.apl});
-    if(t.dataset.apdone)return fin(lks.length===1?{lv:lks[0]}:{});
     if(t.dataset.ok){
-      const bp=unitOf(h)==='mmHg',n=$('numIn2').value.trim();if(n===''){$('numErr2').textContent='숫자를 적어 주세요.';return}
-      let o={n:Number(n)};if(bp){const n2=$('numIn3').value.trim();if(n2===''){$('numErr2').textContent='수축기·이완기 두 숫자를 모두 적어 주세요.';return}o.n2=Number(n2)}
+      const f=info(cur),n=$('numIn2').value.trim();if(n===''){$('numErr2').textContent='숫자를 적어 주세요.';return}
+      let o={n:Number(n)};if(f.bp){const n2=$('numIn3').value.trim();if(n2===''){$('numErr2').textContent='수축기·이완기 두 숫자를 모두 적어 주세요.';return}o.n2=Number(n2)}
       fin(o)
     }
   };
