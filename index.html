@@ -30,7 +30,7 @@ button{border:0;background:none;cursor:pointer;touch-action:manipulation}
 <body>
 <style>
 .wrap{max-width:460px;margin:0 auto;padding:12px 16px calc(150px + env(safe-area-inset-bottom))}
-header{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+header{display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:20;background:var(--bg);margin:-12px 0 0;padding:12px 0 8px}
 header h1{flex:1;font-size:17px}
 header h1 small{display:block;font-size:12px;color:var(--main);font-weight:700}
 .nameBtn{display:block;font-size:12px;color:var(--main);font-weight:700;padding:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}
@@ -45,8 +45,8 @@ header h1 small{display:block;font-size:12px;color:var(--main);font-weight:700}
 .dot{display:grid;place-items:center;width:34px;height:34px;margin:3px auto 0;border-radius:13px;background:rgba(255,255,255,.65);color:var(--ink);font-size:14px;font-weight:700}
 .dot.g{background:var(--g)}.dot.y{background:var(--y)}.dot.r{background:var(--r)}
 .gd{display:inline-block;width:9px;height:9px;border-radius:50%;background:#a9d8a4;margin-right:4px;vertical-align:0}
-.strip .dot,.strip .dot.g,.strip .dot.y,.strip .dot.r{--c:transparent;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 22%,#fbfaf8) 0 60%,transparent 62%),conic-gradient(var(--c) calc(var(--p,0)*1%),rgba(255,255,255,.7) 0);transition:background .3s}
-.strip .dot.g{--c:#9fd49a}.strip .dot.y{--c:#f2cf6b}.strip .dot.r{--c:#ef9d8f}
+.strip .dot,.strip .dot.b,.strip .dot.g,.strip .dot.y,.strip .dot.r{--c:transparent;width:38px;height:38px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--c) 22%,#fbfaf8) 0 60%,transparent 62%),conic-gradient(var(--c) calc(var(--p,0)*1%),rgba(255,255,255,.7) 0);transition:background .3s}
+.strip .dot.b{--c:#7cc0f2;position:relative;box-shadow:0 0 9px 1px rgba(110,180,240,.55)}.strip .dot.b::after{content:'✦';position:absolute;top:-6px;right:-4px;font-size:10px;line-height:1;color:#4f9fe0;text-shadow:0 0 4px #fff}.strip .dot.g{--c:#9fd49a}.strip .dot.y{--c:#f2cf6b}.strip .dot.r{--c:#ef9d8f}
 .rec,.item,.rtg,.strip,button{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 .drop{position:fixed;z-index:29;pointer-events:none;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;opacity:0;animation:drop .75s ease-in forwards}
 @keyframes drop{0%{opacity:.95;transform:translate(0,0)}100%{opacity:0;transform:translate(var(--dx),var(--dy))}}
@@ -94,13 +94,13 @@ header h1 small{display:block;font-size:12px;color:var(--main);font-weight:700}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center;padding:8px 0}
 .cal small{font-size:11px;color:var(--sub)}
 .cal .dot{margin:0 auto;width:36px;height:36px;background:var(--bg)}
-.cal .dot.g{background:var(--g)}.cal .dot.y{background:var(--y)}.cal .dot.r{background:var(--r)}
+.cal .dot.b{background:#cfe6fa;position:relative;box-shadow:0 0 9px 1px rgba(110,180,240,.5)}.cal .dot.b::after{content:'✦';position:absolute;top:-3px;right:-1px;font-size:9px;line-height:1;color:#4f9fe0;text-shadow:0 0 3px #fff}.cal .dot.g{background:var(--g)}.cal .dot.y{background:var(--y)}.cal .dot.r{background:var(--r)}
 .cal .sel{box-shadow:0 0 0 2px var(--main)}
 .mnav{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
 .trend{display:flex;align-items:flex-end;gap:3px;height:130px;padding:10px 0 6px}
 .trend div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:10px;color:var(--sub)}
 .trend i{display:block;width:80%;border-radius:5px 5px 2px 2px;background:var(--line);min-height:3px}
-.trend i.g{background:var(--g)}.trend i.y{background:var(--y)}.trend i.r{background:var(--r)}
+.trend i.b{background:#a9d4f5;box-shadow:0 0 8px 1px rgba(110,180,240,.55);position:relative}.trend i.b::after{content:'✦';position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-size:9px;line-height:1;color:#4f9fe0}.trend i.g{background:var(--g)}.trend i.y{background:var(--y)}.trend i.r{background:var(--r)}
 .srow{padding:10px 0;border-bottom:1px solid var(--line)}
 .srow:last-child{border-bottom:0}
 .srow div{display:flex;justify-content:space-between;gap:8px;font-size:14px}
@@ -302,6 +302,29 @@ html.big #toast{font-size:15px}
 .apo{position:absolute;inset:0;z-index:2}
 #pop:has(.apop){min-width:0;padding:8px;border-radius:14px}
 .apop .err{font-size:12px;padding:2px 4px 0}
+.hero.hdfix{position:sticky;top:var(--hh,62px);z-index:19;box-shadow:0 0 0 6px var(--bg);padding:7px 8px 5px;border-radius:20px}
+.hero.hdfix .heroTop{padding:0 8px 4px}.hero.hdfix .heroTop b{font-size:22px}
+.hero.hdfix .dot{width:32px;height:32px}
+.hero.hdfix::after,.stfix::after{content:'';position:absolute;left:-16px;right:-16px;bottom:-7px;height:1px;background:var(--line);pointer-events:none}
+.stfix::after{bottom:-6px}
+.stfix{position:sticky;top:var(--hh,62px);z-index:19;background:var(--bg);padding-bottom:8px;box-shadow:0 6px 0 var(--bg)}
+.stfix .mnav{margin-top:6px}.stfix .round{width:34px;height:34px;font-size:16px}
+.hero.fillrow{position:relative;overflow:hidden;display:flex;justify-content:space-between;align-items:center;padding:9px 16px;margin-top:6px;border-radius:18px}
+.fillrow .fl{position:absolute;left:0;top:0;bottom:0;width:var(--w);background:color-mix(in srgb,var(--main) 34%,#fff);border-radius:0 16px 16px 0;transition:width .4s}
+.fillrow span,.fillrow b{position:relative;z-index:1}
+.stfix .st3{gap:6px;margin-top:5px}.stfix .st3>div{padding:4px 3px;border-radius:13px}
+.stfix .st3 small{font-size:10.5px;line-height:1.25;margin-bottom:0}.stfix .st3 b{font-size:13.5px;line-height:1.3}
+.st3 .gf{position:relative;overflow:hidden}.st3 .gf small,.st3 .gf b{position:relative;z-index:1}
+.stfix .st3 .gf{border-radius:13px}
+.stfix .st3 .gf>.fl{position:absolute;left:-1px;top:-1px;bottom:-1px!important;right:auto!important;height:auto!important;width:calc(var(--w) + 1px);border-radius:0 13px 13px 0;background:color-mix(in srgb,var(--g) 24%,#fff);transition:width .4s}
+.stfix .st3 .gf.af>.fl{background:color-mix(in srgb,var(--main) 20%,#fff)}
+.trend.tscroll{overflow-x:auto;flex-direction:row-reverse;justify-content:flex-start;gap:6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.trend.tscroll::-webkit-scrollbar{display:none}.trend.tscroll>div{flex:0 0 26px}
+nav{background:transparent;border-top:0;padding:0 14px 0;pointer-events:none;bottom:var(--lift,0px);padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+nav div{pointer-events:auto;background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(0px) saturate(150%);backdrop-filter:blur(0px) saturate(150%);border:1px solid rgba(255,255,255,.6);border-radius:30px;box-shadow:inset 0 1.5px 1px rgba(255,255,255,.95),inset 0 -1px 1px rgba(255,255,255,.5),inset 0 0 14px rgba(255,255,255,.35),0 8px 24px rgba(30,50,47,.16);padding:6px}
+nav button[aria-current=page]{background:color-mix(in srgb,var(--soft) 62%,transparent);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 4px rgba(30,50,47,.1)}
+nav button{height:46px;border-radius:24px}
+.fab{bottom:calc(80px + var(--lift,0px) + env(safe-area-inset-bottom))}
 </style>
 <div class="wrap">
   <header>
@@ -402,7 +425,7 @@ function rate(d){
   for(const h of habits()){if(!due(h,d))continue;const l=log(d,h.id);b+=h.weight;a+=h.weight*Math.min(1,(l?l.c:0)/h.goal)}
   return b?Math.round(a/b*100):null;
 }
-const tone=d=>{if(d>today())return '';const p=rate(d);return p===null?'':p>=80?'g':p>=40?'y':'r'};
+const tone=d=>{if(d>today())return '';const p=rate(d);return p===null?'':p>=80?'b':p>=70?'g':p>=40?'y':'r'};
 function streak(h,d){
   let n=0,i=d;
   if(h.repeat.type==='week'&&h.repeat.mode==='n'){
@@ -583,7 +606,7 @@ const filtered=()=>habits().filter(h=>!h.hidden&&(!ui.time||!h.times.length||h.t
 const dayIdx=d=>Math.round((dt(d)-dt(ui.anchor||d))/864e5)-0;
 function home(){
   const d=ui.date,p=rate(d),ws=weekStart(d),m=modeOf(d);if(!ui.anchor||Math.abs(dayIdx(d))<15||Math.abs(dayIdx(d))>225)ui.anchor=add(d,-120);
-  let o=`<section class="hero"><div class="heroTop"><div class="hl2"><span>${dt(d).getMonth()+1}월 ${dt(d).getDate()}일 ${WD[dt(d).getDay()]}요일${d===today()?' · 오늘':''}</span><button class="modeBtn" data-a="dayMode" aria-haspopup="dialog">· ${m?esc(m.emoji+' '+m.name):'🏠 평소'} ▾</button></div><b>${p===null?'–':p+'%'}</b></div><div class="strip" data-anchor="${ui.anchor}">`;
+  let o=`<section class="hero hdfix"><div class="heroTop"><div class="hl2"><span>${dt(d).getMonth()+1}월 ${dt(d).getDate()}일 ${WD[dt(d).getDay()]}요일${d===today()?' · 오늘':''}</span><button class="modeBtn" data-a="dayMode" aria-haspopup="dialog">· ${m?esc(m.emoji+' '+m.name):'🏠 평소'} ▾</button></div><b>${p===null?'–':p+'%'}</b></div><div class="strip" data-anchor="${ui.anchor}">`;
   for(let i=0;i<241;i++){const x=add(ui.anchor,i);o+=`<button data-a="date" data-v="${x}" aria-pressed="${x===d}" aria-label="${x}">${WD[dt(x).getDay()]}<span class="dot ${tone(x)}" style="--p:${x>today()?0:(rate(x)??0)}">${dt(x).getDate()}</span></button>`}
   o+=`</div></section>`;
   const tags=[...new Set(habits().filter(h=>!h.hidden).flatMap(h=>h.tags))];
@@ -609,7 +632,7 @@ function calendar(nav){
   const m=ui.month,first=dt(m+'-01'),last=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
   let o=(nav?`<div class="mnav"><button class="round" data-a="month" data-v="-1" aria-label="이전 달">‹</button><b>${first.getFullYear()}년 ${first.getMonth()+1}월</b><button class="round" data-a="month" data-v="1" aria-label="다음 달">›</button></div>`:'')+`<div class="card"><div class="cal">${WD.map(w=>`<small>${w}</small>`).join('')}${'<span></span>'.repeat(first.getDay())}`;
   for(let i=1;i<=last;i++){const x=m+'-'+pad(i);o+=`<button data-a="open" data-v="${x}" aria-label="${x}"><span class="dot ${tone(x)}${x===ui.date?' sel':''}">${i}</span></button>`}
-  return o+'</div></div><p class="hint">초록 80% 이상 · 노랑 40% 이상 · 빨강 40% 미만</p>';
+  return o+'</div></div><p class="hint">파랑 80% 이상 · 초록 70% 이상 · 노랑 40% 이상 · 빨강 40% 미만</p>';
 }
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 function hRate(h,days){const sd=days.filter(x=>due(h,x)),ok=sd.filter(x=>done(h,x));return {sd:sd.length,ok:ok.length,p:pct(ok.length,sd.length)}}
@@ -621,19 +644,19 @@ function miniCal(h,m){
 }
 function stats(){
   const sp=ui.sp||'m';
-  return `<div class="seg" style="margin:0 0 4px">${[['m','월간'],['y','연간']].map(([v,n])=>`<button data-a="sp" data-v="${v}" aria-pressed="${sp===v}">${n}</button>`).join('')}</div>`+(sp==='y'?statsYear():statsMonth());
+  return sp==='y'?statsYear():statsMonth();
 }
+const statSeg=()=>`<div class="seg" style="margin:0 0 4px">${[['m','월간'],['y','연간']].map(([v,n])=>`<button data-a="sp" data-v="${v}" aria-pressed="${(ui.sp||'m')===v}">${n}</button>`).join('')}</div>`;
 function statsMonth(){
   const m=ui.month,first=dt(m+'-01'),last=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
   const days=[];for(let i=1;i<=last;i++){const x=m+'-'+pad(i);if(x<=today())days.push(x)}
-  const rs=days.map(rate).filter(v=>v!==null),avg=rs.length?Math.round(rs.reduce((a,b)=>a+b,0)/rs.length):null,green=rs.filter(v=>v>=80).length;
+  const rs=days.map(rate).filter(v=>v!==null),avg=rs.length?Math.round(rs.reduce((a,b)=>a+b,0)/rs.length):null,green=rs.filter(v=>v>=70).length;
   const hs=habits().filter(h=>!h.hidden),active=days.filter(x=>hs.some(h=>done(h,x))).length;
-  let o=`<div class="mnav"><button class="round" data-a="month" data-v="-1" aria-label="이전 달">‹</button><b>${first.getFullYear()}년 ${first.getMonth()+1}월</b><button class="round" data-a="month" data-v="1" aria-label="다음 달">›</button></div>
-  <section class="hero" style="margin-top:8px"><div class="heroTop"><span>이달 평균 달성률</span><b>${avg===null?'–':avg+'%'}</b></div></section>
-  <div class="st3" style="margin-top:10px"><div><small>루틴 수행</small><b>${active}일</b></div><div><small><i class="gd"></i>초록불</small><b>${green}일</b></div><div><small>습관</small><b>${hs.length}개</b></div></div>
-  <div class="card" style="margin-top:10px"><div class="heroTop" style="padding:0 0 8px"><span>이번 달 초록불 달성률</span><b style="font-size:17px">${pct(green,rs.length)}%</b></div><div class="pbar"><i style="width:${pct(green,rs.length)}%"></i></div></div>
-  <h2>최근 14일</h2><div class="card"><div class="trend">`;
-  for(let i=13;i>=0;i--){const x=add(today(),-i),p=rate(x);o+=`<div title="${x} ${p??'-'}%"><i class="${tone(x)}" style="height:${p||0}%"></i>${dt(x).getDate()}</div>`}
+  let o=`<div class="stfix">${statSeg()}<div class="mnav"><button class="round" data-a="month" data-v="-1" aria-label="이전 달">‹</button><b>${first.getFullYear()}년 ${first.getMonth()+1}월</b><button class="round" data-a="month" data-v="1" aria-label="다음 달">›</button></div>
+  <section class="hero fillrow" style="--w:${avg||0}%"><i class="fl"></i><span>이달 평균 달성률</span><b>${avg===null?'–':avg+'%'}</b></section>
+  <div class="st3"><div><small>루틴 수행</small><b>${active}일</b></div><div class="gf" style="--w:${pct(green,rs.length)}%"><i class="fl"></i><small>초록불 달성률</small><b>${green}일 · ${pct(green,rs.length)}%</b></div><div><small>습관</small><b>${hs.length}개</b></div></div></div>
+  <h2>최근 기록 <small style="font-weight:400;color:var(--sub)">옆으로 밀어 보기</small></h2><div class="card"><div class="trend tscroll">`;
+  for(let i=0;i<90;i++){const x=add(today(),-i),p=rate(x),g=dt(x).getDate();o+=`<div title="${x} ${p??'-'}%"><i class="${tone(x)}" style="height:${p||0}%"></i>${g===1?(dt(x).getMonth()+1)+'/1':g}</div>`}
   o+='</div></div><h2>신호등 달력</h2>'+calendar(false);
   const rts=Object.values(S.routines);
   if(rts.length)o+='<h2>루틴별 달력</h2><p class="hint" style="margin:-4px 2px 8px">마감 시각이 있는 루틴은 마감 안에 모두 끝낸 날만 인정돼요.</p><div class="hgrid">'+rts.map(r=>{const q=rRate(r,days);return `<div class="hc"><h4>${esc(r.emoji+' '+r.name)}</h4>${rtCal(r,m)}<footer><span>◔ ${q.p}%</span><span>✓ ${q.ok}/${q.sd}</span></footer>${r.by?`<small class="hx">⏰ ${esc(r.by)}까지</small>`:''}</div>`}).join('')+'</div>';
@@ -650,9 +673,9 @@ function statsYear(){
   const y=ui.year||Number(today().slice(0,4)),t=today(),hs=habits().filter(h=>!h.hidden);
   const dayList=[];for(let m=0;m<12;m++){const n=new Date(y,m+1,0).getDate();for(let k=1;k<=n;k++){const x=`${y}-${pad(m+1)}-${pad(k)}`;if(x<=t)dayList.push(x)}}
   const byM=m=>dayList.filter(x=>x.slice(5,7)===pad(m+1));
-  const rs=dayList.map(x=>[x,rate(x)]).filter(([,v])=>v!==null),avg=rs.length?Math.round(rs.reduce((a,[,v])=>a+v,0)/rs.length):null,green=rs.filter(([,v])=>v>=80).length;
-  let o=`<div class="mnav"><button class="round" data-a="year" data-v="-1" aria-label="이전 해">‹</button><b>${y}년 결산</b><button class="round" data-a="year" data-v="1" aria-label="다음 해">›</button></div>
-  <div class="st3"><div><small>습관</small><b>${hs.length}개</b></div><div><small>평균 달성률</small><b>${avg===null?'–':avg+'%'}</b></div><div><small><i class="gd"></i>초록불</small><b>${green}일</b></div></div>`;
+  const rs=dayList.map(x=>[x,rate(x)]).filter(([,v])=>v!==null),avg=rs.length?Math.round(rs.reduce((a,[,v])=>a+v,0)/rs.length):null,green=rs.filter(([,v])=>v>=70).length;
+  let o=`<div class="stfix">${statSeg()}<div class="mnav"><button class="round" data-a="year" data-v="-1" aria-label="이전 해">‹</button><b>${y}년 결산</b><button class="round" data-a="year" data-v="1" aria-label="다음 해">›</button></div>
+  <div class="st3"><div><small>습관</small><b>${hs.length}개</b></div><div class="gf af" style="--w:${avg||0}%"><i class="fl"></i><small>평균 달성률</small><b>${avg===null?'–':avg+'%'}</b></div><div><small><i class="gd"></i>초록불</small><b>${green}일</b></div></div></div>`;
   if(!dayList.length)return o+'<div class="empty">이 해에는 아직 기록이 없어요.</div>';
   const bars=(vals,cur,fmt)=>`<div class="ybars">${vals.map((v,i)=>`<div class="${i===cur?'cur':''}"><i style="height:${v===null?3:Math.max(3,v)}%${v===null?';opacity:.35':''}"></i>${i+1}</div>`).join('')}</div>`;
   const curM=y===Number(t.slice(0,4))?Number(t.slice(5,7))-1:-1;
@@ -668,8 +691,8 @@ function statsYear(){
     const hi=have.reduce((a,b)=>b[0]>a[0]?b:a),lo=have.reduce((a,b)=>b[0]<a[0]?b:a),gap=hi[0]-lo[0];
     o+=`<div class="card" style="margin-top:10px"><h3 class="yh3">요일별 달성 패턴</h3><p class="hint" style="margin:0 0 8px">${gap<=15?'요일 상관없이 고르게 지켰어요':WD[lo[1]]+'요일 달성률이 가장 낮아요'}</p><div class="two2"><div class="cardmini"><small>가장 잘 지킨 요일</small><b>${WD[hi[1]]}요일 · ${hi[0]}%</b></div><div class="cardmini"><small>가장 낮은 요일</small><b>${WD[lo[1]]}요일 · ${lo[0]}%</b></div></div><div class="ybars" style="margin-top:10px">${wa.map((v,i)=>`<div class="${i===hi[1]?'cur':''}"><i style="height:${v===null?3:Math.max(3,v)}%"></i>${WD[i]}</div>`).join('')}</div><p class="hint" style="margin:8px 0 0">쉬는 날은 빼고, 해야 했던 날 중 해낸 비율이에요.</p></div>`;
   }
-  const gm=Array.from({length:12},(_,m)=>rs.filter(([x,v])=>x.slice(5,7)===pad(m+1)&&v>=80).length),gmax=Math.max(...gm),gbest=gm.indexOf(gmax);
-  let run=0,best=0;dayList.forEach(x=>{const v=rate(x);if(v!==null&&v>=80){run++;best=Math.max(best,run)}else if(v!==null)run=0});
+  const gm=Array.from({length:12},(_,m)=>rs.filter(([x,v])=>x.slice(5,7)===pad(m+1)&&v>=70).length),gmax=Math.max(...gm),gbest=gm.indexOf(gmax);
+  let run=0,best=0;dayList.forEach(x=>{const v=rate(x);if(v!==null&&v>=70){run++;best=Math.max(best,run)}else if(v!==null)run=0});
   const mcount=Math.max(1,new Set(dayList.map(x=>x.slice(5,7))).size);
   o+=`<div class="card" style="margin-top:10px"><h3 class="yh3">월별 달성 흐름</h3><p class="hint" style="margin:0 0 8px">한 달 평균 ${(green/mcount).toFixed(1)}일 초록불을 켰어요</p><div class="st3"><div><small>올해 초록불</small><b>${green}일</b></div><div><small>가장 많았던 달</small><b>${gmax?`${gbest+1}월 · ${gmax}일`:'–'}</b></div><div><small>최장 연속</small><b>${best}일</b></div></div><div class="ybars" style="margin-top:10px;height:110px">${gm.map((v,i)=>`<div class="${i===gbest&&gmax?'cur':''}"><i style="height:${gmax?Math.max(3,Math.round(v/gmax*85)):3}%${v?'':';opacity:.35'}"></i>${i+1}</div>`).join('')}</div></div>`;
   return o;
@@ -721,6 +744,7 @@ function render(){
   if(F)return;
   applyColor();openRow=null;paintName();applyFont();
   $('title').textContent=ui.tab==='set'?'관리':ui.tab==='stat'?'통계':`${dt(ui.date).getFullYear()}년 ${dt(ui.date).getMonth()+1}월 ▾`;
+  document.documentElement.style.setProperty('--hh',document.querySelector('header').offsetHeight+'px');
   const os=document.querySelector('.strip'),oa=os&&os.dataset.anchor,ol=os&&os.scrollLeft;
   $('main').innerHTML=ui.tab==='home'?home():ui.tab==='stat'?stats():manage();
   const ns=document.querySelector('.strip');
@@ -1299,8 +1323,8 @@ function paintName(){
 }
 const BKEY='routine-lastbk-v1',SKEY='routine-since-v1',NKEY='routine-bksnooze-v1',BK_DAYS=7;
 function markBackup(){lsSet(BKEY,today());lsSet(NKEY,'')}
-const APP_VERSION='2026-12-19-v4';
-const UPDATE_NOTES=['루틴도 왼쪽으로 밀면 바로 수정·삭제할 수 있어요!','대체 습관이 있는 항목은 한 번 누르면 바로 체크돼요.','습관 설정에서 기록 방식과 난이도를 순서대로 볼 수 있게 정리했어요.'];
+const APP_VERSION='2026-12-24-v5';
+const UPDATE_NOTES=['달성률 80% 이상은 반짝이는 파란색으로 보여요. 초록은 70% 이상이에요.','위쪽 월·날짜 줄과 통계 요약이 스크롤해도 화면 위에 고정돼요.','통계의 최근 기록 그래프를 옆으로 밀어 90일까지 볼 수 있어요.','아래 메뉴가 떠 있는 알약 모양으로 바뀌었고, 키보드를 닫은 뒤 아래로 밀리던 문제를 고쳤어요.'];
 const VKEY='routine-version-v1';
 function modalOpen(html){$('popBody').innerHTML=html;$('popup').hidden=false}
 function modalClose(){$('popup').hidden=true;$('popBody').innerHTML=''}
@@ -1388,6 +1412,8 @@ function start(){
   if(!lsGet(WKEY)&&!Object.keys(S.habits).length){lsSet(VKEY,APP_VERSION);showWelcome()}
   else showStartPopups();
 }
+function fixLift(){try{const vv=window.visualViewport;if(!vv)return;const g=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop));document.documentElement.style.setProperty('--lift',(g>150?0:g)+'px')}catch(e){}}
+(function(){const vv=window.visualViewport;if(vv){vv.addEventListener('resize',fixLift);vv.addEventListener('scroll',fixLift)}addEventListener('scroll',fixLift,{passive:true});addEventListener('resize',fixLift);addEventListener('focusout',()=>[60,300,700].forEach(t=>setTimeout(fixLift,t)));setInterval(fixLift,1500);fixLift()})();
 try{start()}catch(e){note('시작하지 못했어요. 페이지를 새로고침해 주세요.')}
 </script>
 </body>
