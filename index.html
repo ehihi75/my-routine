@@ -124,7 +124,7 @@ nav button{height:50px;border-radius:16px;color:var(--sub);font-size:12px;line-h
 nav button span{display:block;font-size:17px}nav button .ne{font-size:22px;line-height:1;filter:grayscale(.6);opacity:.75}nav button[aria-current=page] .ne{filter:none;opacity:1}
 nav button[aria-current=page]{background:var(--soft);color:var(--ink);font-weight:700}
 .fab{position:fixed;z-index:3;right:max(16px,calc(50vw - 214px));bottom:calc(80px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:50%;background:var(--main);color:#fff;font-size:28px;box-shadow:0 5px 16px rgba(60,50,100,.3)}
-#shade{position:fixed;inset:0;z-index:5;background:rgba(45,38,70,.45);display:flex;align-items:flex-end;justify-content:center}
+#shade{position:fixed;inset:0;z-index:40;background:rgba(45,38,70,.45);display:flex;align-items:flex-end;justify-content:center}
 #sheet{background:var(--bg);width:100%;max-width:460px;max-height:92%;overflow:auto;border-radius:26px 26px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom))}
 #sheet.full{height:100%;max-height:100%;border-radius:0;padding-bottom:0}
 .moreb{display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--main);font-weight:700;border-style:dashed;padding:10px}.moreb small{font-weight:400;font-size:11px;color:var(--sub)}
@@ -156,7 +156,7 @@ input[type=text],input[type=date],input[type=time],input[type=number],select{hei
 .foot{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(12px + env(safe-area-inset-bottom));margin-top:12px}
 .hint{font-size:12px;color:var(--sub);padding:4px 2px 8px}
 .err{color:var(--warn);font-size:13px;font-weight:700;padding-bottom:6px}
-#toast{position:fixed;z-index:9;left:20px;right:20px;max-width:420px;margin:0 auto;bottom:calc(146px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;border-radius:14px;padding:11px 16px;font-size:13px;text-align:center}
+#toast{position:fixed;z-index:95;left:20px;right:20px;max-width:420px;margin:0 auto;bottom:calc(146px + env(safe-area-inset-bottom));background:var(--ink);color:#fff;border-radius:14px;padding:11px 16px;font-size:13px;text-align:center}
 .notice{background:var(--soft);border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:13px}
 .sw5{display:flex;gap:10px;padding:12px 0}
 .sw5 button{width:44px;height:44px;border-radius:15px}
@@ -731,7 +731,7 @@ function manage(){
         ${m.id==='_base'?'':mdRest(S.modes[m.id])}</div>`:'')}).join('')+
     `<div class="row"><button class="chip" data-a="meNew">＋ 모드 추가</button></div>`)+
   sec('rt','🔄 루틴',Object.keys(S.routines).length+'개',`<p class="hint" style="margin-top:0">습관 여러 개를 묶어서 루틴으로 만들어요. 루틴을 체크하면 안의 습관이 한꺼번에 체크되고, 통계에는 습관별로 따로 들어가요. 습관은 한 루틴에만 넣을 수 있어요.</p>`+Object.values(S.routines).map(r=>{const op=ui.openRt===r.id;return `${swpO('rt',r.id)}<button class="hm" data-a="rtPick" data-v="${r.id}" aria-expanded="${op}">${esc(r.emoji)} ${esc(r.name)}<small>습관 ${r.habits.filter(i=>S.habits[i]).length}개</small></button><em style="font-style:normal;color:var(--sub);font-size:12px">${op?'▲':'▼'}</em>${swpC}`+(op?`<div class="inl"><div class="mname"><button class="round mem" data-a="rtEmo" data-v="${r.id}" aria-label="이모지 고르기" style="font-size:20px;border-radius:14px;height:38px">${esc(r.emoji)}</button><input type="text" data-ri="name" maxlength="14" aria-label="루틴 이름" onfocus="this.select()" value="${esc(r.name)}"></div>${ui.rtEmo===r.id?picker('ri',r.emoji):''}<div class="row"><span>⏰ 마감 시각</span><input type="time" data-ri="by" aria-label="마감 시각" value="${esc(r.by||'')}"></div><span class="lab">들어갈 습관</span><div class="chips">${hs.map(h=>`<button class="chip" data-a="rtHab" data-v="${r.id}" data-id="${h.id}" aria-pressed="${r.habits.includes(h.id)}">${esc(h.emoji+' '+h.name)}</button>`).join('')||'<span class="hint">아직 습관이 없어요.</span>'}</div><button class="mdel" data-a="rtDel" data-v="${r.id}">${ui.delArm===r.id?'정말 삭제':'이 루틴 삭제'}</button></div>`:'')}).join('')+`<div class="row"><button class="chip" data-a="rtNew">＋ 루틴 추가</button></div>`)+
-  sec('habit','📋 습관 관리',hs.filter(h=>!h.hidden).length+'/'+hs.length+'개 표시',`<p class="hint" style="margin-top:0">스위치를 끄면 목록과 달성률에서 숨겨져요. 기록은 그대로 남아요. 줄을 누르면 수정, 왼쪽으로 밀면 삭제예요.</p>${hs.map(h=>`${swpO('habit',h.id)}<button class="hm${h.hidden?' dim':''}" data-a="edit" data-id="${h.id}">${esc(h.emoji)} ${esc(h.name)}<small>${esc([h.when,repeatText(h)].filter(Boolean).join(' · '))}</small></button><button class="sw" role="switch" data-a="hideTog" data-id="${h.id}" aria-checked="${!h.hidden}" aria-label="${esc(h.name)} 보이기"></button>${swpC}`).join('')||'<div class="empty">아직 습관이 없어요.</div>'}`)+
+  sec('habit','📋 습관 관리',hs.filter(h=>!h.hidden).length+'/'+hs.length+'개 표시',`<p class="hint" style="margin-top:0">스위치를 끄면 목록과 달성률에서 숨겨져요. 기록은 그대로 남아요. 줄을 누르면 수정, 왼쪽으로 밀면 삭제예요.</p>${hs.length?`<button class="ghost" style="margin:0 0 6px" data-a="bulkStart">📅 시작일 한 번에 바꾸기</button>`:''}${hs.map(h=>`${swpO('habit',h.id)}<button class="hm${h.hidden?' dim':''}" data-a="edit" data-id="${h.id}">${esc(h.emoji)} ${esc(h.name)}<small>${esc([h.when,repeatText(h)].filter(Boolean).join(' · '))}</small></button><button class="sw" role="switch" data-a="hideTog" data-id="${h.id}" aria-checked="${!h.hidden}" aria-label="${esc(h.name)} 보이기"></button>${swpC}`).join('')||'<div class="empty">아직 습관이 없어요.</div>'}`)+
   sec('unit','📏 단위 관리',units().length+'개',`<p class="hint" style="margin-top:0">습관의 숫자 기록에서 고르는 단위예요. 누르면 삭제할 수 있어요. 이미 그 단위를 쓰는 습관은 그대로예요.</p><div class="chips" style="gap:8px;padding:4px 0">${units().map(u=>`<button class="chip uchip dd" data-a="unitPop" data-v="${esc(u)}" style="min-height:40px;font-size:15px;padding:6px 18px">${esc(u)}</button>`).join('')||'<span class="hint">단위가 없어요.</span>'}</div><div class="addline"><input type="text" id="unitNew" maxlength="6" placeholder="새 단위 (예: mg/dL)" aria-label="새 단위" value="${esc(ui.unitNew||'')}"><button class="chip" data-a="unitAdd" style="min-height:44px">＋ 추가</button></div>`)+
   sec('font','🔠 글씨 크기',fontSize()==='big'?'크게':'보통',`<p class="hint" style="margin-top:0">달력·주간 표·아래 메뉴는 그대로 두고, 루틴 이름과 설명 글씨만 커져요.</p><div class="seg" style="margin-top:4px"><button data-a="fontSize" data-v="normal" aria-pressed="${fontSize()!=='big'}">보통</button><button data-a="fontSize" data-v="big" aria-pressed="${fontSize()==='big'}">크게</button></div>`)+
   sec('me','✏️ 앱 이름',appName(),`<p class="hint" style="margin-top:0">위쪽에 보이는 이름이에요. 내 이름으로 바꿔 보세요.</p><input type="text" id="appNameIn" maxlength="14" placeholder="나의 루틴" aria-label="앱 이름" value="${esc(S.settings.appName||'')}">`)+
@@ -884,7 +884,7 @@ function altPop(h0,extra,el){
     const rows=[-1,...h0.alts.map((_,i)=>i)].map(i=>{
       const a=i<0?{emoji:h0.emoji,name:'기본'}:h0.alts[i],f=info(i),on=i===cur;let fld='';
       if(f.needNum)fld=`<div class="apf${on?'':' dis'}"><input type="number" ${on?'id="numIn2"':'disabled'} inputmode="decimal" step="any" placeholder="${f.bp?'수축기':'숫자'}" aria-label="${esc(a.name)} 숫자">${f.bp?`<span class="sl">/</span><input type="number" ${on?'id="numIn3"':'disabled'} inputmode="decimal" step="any" placeholder="이완기" aria-label="이완기">`:''}${f.u?`<span class="apu">${esc(f.u)}</span>`:''}${on?'':`<span class="apo" data-aprow="${i}"></span>`}</div>`;
-      else if(f.lvl)fld=`<div class="apl${on?'':' dis'}">${lvItems(f.h,'').map(it=>`<button data-apl="${esc(it.v)}" ${on?'':'disabled'}>${it.html}</button>`).join('')}${on?'':`<span class="apo" data-aprow="${i}"></span>`}</div>`;
+      else if(f.lvl)fld=`<div class="apl">${lvItems(f.h,'').map(it=>`<button data-apl="${esc(it.v)}" data-aprl="${i}">${it.html}</button>`).join('')}</div>`;
       return `<div class="apr${on?' on':''}"><button class="apn" data-ap="${i}">${esc(a.emoji+' '+a.name)}</button>${fld}</div>`;
     }).join('');
     const nn=cur>-2&&info(cur).needNum;
@@ -917,7 +917,7 @@ function altPop(h0,extra,el){
       if(!f.needNum&&!f.lvl)return fin(f.lks.length===1?{lv:f.lks[0]}:{});
       draw();return;
     }
-    if(t.dataset.apl)return fin({lv:t.dataset.apl});
+    if(t.dataset.apl){if(t.dataset.aprl!==undefined)cur=Number(t.dataset.aprl);return fin({lv:t.dataset.apl})}
     if(t.dataset.ok){
       const f=info(cur),n=$('numIn2').value.trim();if(n===''){$('numErr2').textContent='숫자를 적어 주세요.';return}
       let o={n:Number(n)};if(f.bp){const n2=$('numIn3').value.trim();if(n2===''){$('numErr2').textContent='수축기·이완기 두 숫자를 모두 적어 주세요.';return}o.n2=Number(n2)}
@@ -1124,6 +1124,22 @@ function act(a,v,id,el){
   if(a==='backup')return backup();
   if(a==='unitPop')return popOpen(el,[{v:'del',html:'<span class="delpop">🗑️ 삭제</span>'}],()=>{if(!ready)return toast('불러온 뒤에 눌러 주세요.');S.settings.units=units().filter(x=>x!==v);save('settings');render()});
   if(a==='nameGo'){ui.tab='set';ui.setOpen=ui.setOpen||{};ui.setOpen.me=true;ui.restore=null;scrollTo(0,0);render();setTimeout(()=>{const i=$('appNameIn');if(i)i.focus()},50);return}
+  if(a==='bulkStart'){
+    const n=habits().length;
+    modalOpen(`<h3>📅 시작일 한 번에 바꾸기</h3><p style="text-align:center">습관 <b>${n}개</b> 모두의 시작일을 같은 날짜로 바꿔요.</p>
+    <input type="date" id="bulkDate" value="${today()}" aria-label="시작일" style="margin:8px 0 10px">
+    <div class="tip" style="font-size:13px">💡 시작일 이전 날짜에는 습관이 목록과 달성률에 나타나지 않아요. 이미 남긴 기록은 지워지지 않아요. 숨긴 습관도 함께 바뀌어요.</div>
+    <p class="err" id="bulkErr" style="text-align:center"></p>
+    <button class="primary" data-a="bulkApply">모든 습관에 적용</button><button class="ghost" data-a="bulkNo">취소</button>`);
+    return;
+  }
+  if(a==='bulkNo')return modalClose();
+  if(a==='bulkApply'){
+    const v=($('bulkDate')||{}).value||'';
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||ds(dt(v))!==v){$('bulkErr').textContent='날짜를 골라 주세요.';return}
+    const hs=habits();hs.forEach(h=>{h.start=v});save('habits');modalClose();render();
+    toast(`습관 ${hs.length}개의 시작일을 ${v}로 바꿨어요.`);return;
+  }
   if(a==='bkNow'){modalClose();return backup()}
   if(a==='bkLater'){lsSet(NKEY,today());return modalClose()}
   if(a==='updOk'){modalClose();return showBkPopup()}
@@ -1323,8 +1339,8 @@ function paintName(){
 }
 const BKEY='routine-lastbk-v1',SKEY='routine-since-v1',NKEY='routine-bksnooze-v1',BK_DAYS=7;
 function markBackup(){lsSet(BKEY,today());lsSet(NKEY,'')}
-const APP_VERSION='2026-12-24-v5';
-const UPDATE_NOTES=['달성률 80% 이상은 반짝이는 파란색으로 보여요. 초록은 70% 이상이에요.','위쪽 월·날짜 줄과 통계 요약이 스크롤해도 화면 위에 고정돼요.','통계의 최근 기록 그래프를 옆으로 밀어 90일까지 볼 수 있어요.','아래 메뉴가 떠 있는 알약 모양으로 바뀌었고, 키보드를 닫은 뒤 아래로 밀리던 문제를 고쳤어요.'];
+const APP_VERSION='2026-12-24-v6';
+const UPDATE_NOTES=['관리 탭의 습관 관리에서 모든 습관의 시작일을 한 번에 바꿀 수 있어요.','대체 습관 팝업에서 가볍게·보통 같은 난이도 버튼을 한 번만 눌러도 바로 체크돼요.','습관 추가·수정 화면이 위쪽 고정 영역 위에 깔끔하게 덮이도록 고쳤어요.'];
 const VKEY='routine-version-v1';
 function modalOpen(html){$('popBody').innerHTML=html;$('popup').hidden=false}
 function modalClose(){$('popup').hidden=true;$('popBody').innerHTML=''}
