@@ -325,6 +325,13 @@ nav div{pointer-events:auto;background:rgba(255,255,255,.75);-webkit-backdrop-fi
 nav button[aria-current=page]{background:color-mix(in srgb,var(--soft) 62%,transparent);box-shadow:inset 0 1px 1px rgba(255,255,255,.9),0 1px 4px rgba(30,50,47,.1)}
 nav button{height:46px;border-radius:24px}
 .fab{bottom:calc(80px + var(--lift,0px) + env(safe-area-inset-bottom))}
+.inst{display:flex;gap:14px;align-items:flex-start;padding:14px}
+.inst img{width:56px;height:56px;border-radius:15px;flex:none;box-shadow:0 4px 12px rgba(60,50,100,.2)}
+.inst h3{font-size:16px;margin-bottom:3px}.inst p{font-size:13.5px;color:var(--sub);line-height:1.55}
+.inst ol{margin:6px 0 0 18px;font-size:13.5px;line-height:1.65;color:var(--ink)}
+.inst .primary{margin-top:10px;min-height:44px;font-size:15px}
+.inst .warn{color:var(--warn);font-weight:700;margin-top:6px}
+html.big .inst p,html.big .inst ol{font-size:15.5px}
 </style>
 <div class="wrap">
   <header>
@@ -723,7 +730,7 @@ function manage(){
   const so=ui.setOpen||(ui.setOpen={});
   const sec=(k,t,sum,body)=>`<div class="card" style="margin-top:10px"><button class="accH" data-a="setOpen" data-v="${k}" aria-expanded="${!!so[k]}"><span style="font-size:16px">${t}</span><small>${esc(sum)}</small><em>${so[k]?'▲':'▼'}</em></button>${so[k]?`<div class="accB">${body}</div>`:''}</div>`;
   const hs=habits();
-  return sec('mode','🗓️ 모드 관리',`${activeModes().length}/4 사용 중`,`<p class="hint" style="margin-top:0">모드를 누르면 할 습관, 매주 반복, 적용할 날짜가 펼쳐져요. 사용 중인 모드는 4개까지예요. 쓰지 않는 모드는 ‘사용 안 함’으로 꺼 두면 습관 설정에서 빠져요. 해당하는 모드가 없는 날은 ‘평소’예요.</p>`+
+  return installCard()+sec('mode','🗓️ 모드 관리',`${activeModes().length}/4 사용 중`,`<p class="hint" style="margin-top:0">모드를 누르면 할 습관, 매주 반복, 적용할 날짜가 펼쳐져요. 사용 중인 모드는 4개까지예요. 쓰지 않는 모드는 ‘사용 안 함’으로 꺼 두면 습관 설정에서 빠져요. 해당하는 모드가 없는 날은 ‘평소’예요.</p>`+
     [{id:'_base',emoji:'🏠',name:'평소',sub:`루틴 ${hs.filter(x=>baseHas(x.id)).length}개`},...ms.map(m=>({id:m.id,emoji:m.emoji,name:m.name,sub:sumM(m),off:m.off}))].map(m=>{const op=ui.openMode===m.id;
       return `${m.id==='_base'?'<div class="row"><div style="display:contents">':swpO('mode',m.id,m.off?' moff':'')}<button class="hm" data-a="mePick" data-v="${m.id}" aria-expanded="${op}">${esc(m.emoji)} ${esc(m.name)}<small>${m.off?'사용 안 함 · ':''}${esc(m.sub)}</small></button>${m.id==='_base'?'':`<button class="usebtn${m.off?'':' on'}" data-a="mdUse" data-v="${m.id}">${m.off?'사용 안 함':'사용 중'}</button>`}<em style="font-style:normal;color:var(--sub);font-size:12px;padding-left:4px">${op?'▲':'▼'}</em>${m.id==='_base'?'</div></div>':swpC}`+
       (op?`<div class="inl">${m.id==='_base'?'':`<div class="mname"><button class="round mem" data-a="rtEmo" data-v="m:${m.id}" aria-label="이모지 고르기" style="font-size:20px;border-radius:14px;height:38px">${esc(S.modes[m.id].emoji)}</button><input type="text" data-mi="name" maxlength="12" aria-label="모드 이름" onfocus="this.select()" value="${esc(S.modes[m.id].name)}"></div>${ui.rtEmo==='m:'+m.id?picker('mi',S.modes[m.id].emoji):''}`}
@@ -1124,6 +1131,7 @@ function act(a,v,id,el){
   if(a==='backup')return backup();
   if(a==='unitPop')return popOpen(el,[{v:'del',html:'<span class="delpop">🗑️ 삭제</span>'}],()=>{if(!ready)return toast('불러온 뒤에 눌러 주세요.');S.settings.units=units().filter(x=>x!==v);save('settings');render()});
   if(a==='nameGo'){ui.tab='set';ui.setOpen=ui.setOpen||{};ui.setOpen.me=true;ui.restore=null;scrollTo(0,0);render();setTimeout(()=>{const i=$('appNameIn');if(i)i.focus()},50);return}
+  if(a==='installApp')return installApp();
   if(a==='bulkStart'){
     const n=habits().length;
     modalOpen(`<h3>📅 시작일 한 번에 바꾸기</h3><p style="text-align:center">습관 <b>${n}개</b> 모두의 시작일을 같은 날짜로 바꿔요.</p>
@@ -1427,6 +1435,28 @@ function start(){
   render();
   if(!lsGet(WKEY)&&!Object.keys(S.habits).length){lsSet(VKEY,APP_VERSION);showWelcome()}
   else showStartPopups();
+}
+/* 홈 화면에 앱 설치 */
+const isStandalone=()=>navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+const isIOS=()=>/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const inAppBrowser=()=>/KAKAOTALK|NAVER\(|Line\/|FBAN|FBAV|Instagram|DaumApps/i.test(navigator.userAgent);
+window.__bip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();window.__bip=e;if(ready&&ui.tab==='set'&&!F)render()});
+addEventListener('appinstalled',()=>{window.__bip=null;ui.installed=true;if(ready&&ui.tab==='set'&&!F)render();toast('설치가 끝났어요. 홈 화면에서 앱을 열어 주세요.')});
+function installCard(){
+  const icon=(document.querySelector('link[rel="apple-touch-icon"]')||{}).href||'';
+  let desc,extra='';
+  if(isStandalone())desc='설치가 끝났어요. 지금 홈 화면 앱으로 쓰고 있어요.';
+  else if(ui.installed)desc='설치가 끝났어요. 홈 화면에서 앱을 열어 주세요.';
+  else if(window.__bip){desc='버튼 한 번으로 홈 화면에 설치할 수 있어요.';extra='<button class="primary" data-a="installApp">앱 설치하기</button>'}
+  else if(isIOS()){desc='아이폰은 사파리에서 아래 순서로 설치해요.';extra='<ol><li>사파리 아래쪽 <b>공유 버튼(□↑)</b>을 눌러요.</li><li><b>홈 화면에 추가</b>를 골라요.</li><li>오른쪽 위 <b>추가</b>를 누르면 끝이에요.</li></ol>'+(inAppBrowser()?'<p class="warn">지금은 카카오톡 같은 앱 안에서 열려 있어요. 사파리로 열어야 설치할 수 있어요.</p>':'')}
+  else{desc='브라우저 메뉴에서 설치해요.';extra='<ol><li><b>크롬</b>: 오른쪽 위 ⋮ → <b>앱 설치</b> 또는 <b>홈 화면에 추가</b></li><li><b>삼성 인터넷</b>: 아래 ≡ → <b>현재 페이지 추가</b> → <b>홈 화면</b></li></ol>'+(inAppBrowser()?'<p class="warn">지금은 카카오톡 같은 앱 안에서 열려 있어요. 크롬이나 삼성 인터넷으로 열어야 설치할 수 있어요.</p>':'')}
+  return `<div class="card inst" style="margin-top:10px">${icon?`<img src="${icon}" alt="">`:''}<div style="flex:1;min-width:0"><h3>홈 화면에 앱 설치</h3><p>${desc}</p>${extra}</div></div>`;
+}
+async function installApp(){
+  const e=window.__bip;if(!e)return;
+  try{e.prompt();const r=await e.userChoice;window.__bip=null;toast(r&&r.outcome==='accepted'?'설치를 시작했어요. 홈 화면을 확인해 주세요.':'설치를 취소했어요.')}catch(err){window.__bip=null;toast('설치 창을 열지 못했어요. 브라우저 메뉴에서 설치해 주세요.')}
+  render();
 }
 function fixLift(){try{const vv=window.visualViewport;if(!vv)return;const g=Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop));document.documentElement.style.setProperty('--lift',(g>150?0:g)+'px')}catch(e){}}
 (function(){const vv=window.visualViewport;if(vv){vv.addEventListener('resize',fixLift);vv.addEventListener('scroll',fixLift)}addEventListener('scroll',fixLift,{passive:true});addEventListener('resize',fixLift);addEventListener('focusout',()=>[60,300,700].forEach(t=>setTimeout(fixLift,t)));setInterval(fixLift,1500);fixLift()})();
