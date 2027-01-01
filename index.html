@@ -235,6 +235,7 @@ button.altsel{border:1px solid var(--line);background:var(--bg);color:var(--sub)
 .mday.sun{color:#d9776e}.mday.sat{color:#5a86b8}
 .mday{width:30px;height:30px;margin:auto;border-radius:50%;font-size:13px}
 .mday.on{background:var(--main);color:#fff;font-weight:700}.mday.sun.on,.mday.sat.on{color:#fff}.mday.tod{box-shadow:0 0 0 1.5px var(--main)}
+.cday{width:34px;height:34px;margin:auto;border-radius:10px;font-size:13px}.cday.sun,.cday.sat{color:#d9776e}.cday.rng{background:var(--soft)}.cday.on{background:var(--main);color:#fff;font-weight:700}.cday.tod{box-shadow:0 0 0 1.5px var(--main)}
 .mdel{display:block;margin:14px auto 6px;font-size:12.5px;color:#b8665e}
 .acts .a3.arm{font-size:9px;white-space:nowrap;background:#d77f75;color:#fff}
 .usebtn{flex:none;font-size:12px;padding:5px 11px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--sub);font-weight:600}.usebtn.on{border-color:var(--main);color:var(--main);background:var(--soft)}.moff .hm{opacity:.55}
@@ -288,7 +289,8 @@ html.big .seg button{font-size:17px}
 html.big .srow div{font-size:16px}
 html.big #toast{font-size:15px}
 .apr{display:flex;align-items:center;gap:8px;padding:2px 0;margin-bottom:4px}
-#pop .apn{width:86px;flex:none;min-height:36px;padding:2px 4px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+#pop .apn{width:96px;flex:none;min-height:36px;height:auto;padding:4px;font-weight:700;line-height:1.3;text-align:left;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;display:block}
+#pop .apr>.apn:only-child{width:auto;flex:1}
 .apr.on .apn{color:var(--main)}
 .apf{position:relative;display:flex;align-items:center;gap:4px;flex:1;min-width:0;height:36px;border:1px solid var(--line);border-radius:11px;background:var(--card);padding:0 10px}
 .apf input{flex:1;min-width:0;width:100%;height:34px;border:0;background:transparent;font-size:16px;padding:0;box-shadow:none;outline:0}
@@ -551,7 +553,7 @@ function item(h0){
   else if(lk.length>1&&!ui.sort&&h.track!=='num')lv=`<button class="badge ${cl||'none'} dd" data-a="ddlv" data-id="${h.id}" aria-haspopup="listbox" aria-label="난이도">${cl?LV[cl]+(h.levels[cl]?' · '+esc(h.levels[cl]):''):'난이도'} ▾</button>`;
   else if(lk.length&&cl)lv=`<span class="badge ${cl}">${LV[cl]}${h.track==='num'?(l&&l.n!=null?' · '+esc(l.n)+esc(unitOf(h)):''):h.levels[cl]?' · '+esc(h.levels[cl]):''}</span>`;
   const as=false&&h.alts.length?`<span class="alts" role="group" aria-label="대체 습관"><button data-a="altpick" data-id="${h.id}" data-v="" aria-pressed="${!alt}">기본</button>${h.alts.map((a2,i2)=>`<button data-a="altpick" data-id="${h.id}" data-v="${i2}" aria-pressed="${ai===i2}">${esc(a2.emoji+' '+a2.name)}</button>`).join('')}</span>`:'';
-  const when=[h.when,h.weight>1?'×'+h.weight:'',h.repeat.mode==='n'&&h.repeat.type==='week'?`이번 주 ${weekDone(h,d)+(ok?1:0)}/${h.repeat.n}`:''].filter(Boolean).map(esc).join(' · ');
+  const when=[whenOf(h,d),h.weight>1?'×'+h.weight:'',h.repeat.mode==='n'&&h.repeat.type==='week'?`이번 주 ${weekDone(h,d)+(ok?1:0)}/${h.repeat.n}`:''].filter(Boolean).map(esc).join(' · ');
   const resTx=ok&&h.track==='num'&&l&&l.n!=null&&!(lk.length&&cl&&unitOf(h)!=='mmHg')?`<span class="res" data-a="numEdit" data-id="${h.id}">${esc(l.n)}${l.n2!=null?'/'+esc(l.n2):''}${esc(unitOf(h))}</span>`:'';
   const nm=h.hl?`<span class="hl" style="background:${HL.includes(h.hl)?h.hl:HL[0]}">${esc(name)}</span>`:esc(name);
   const acts=`<button class="a1" data-a="edit" data-id="${h.id}" aria-label="수정"><i>✏️</i>수정</button><button class="a2" data-a="rest" data-id="${h.id}" aria-label="${rest?'쉬기 취소':'쉬어가기'}"><i>${rest?'↩️':'😴'}</i>${rest?'취소':'쉬기'}</button><button class="a3" data-a="swdel" data-id="${h.id}" aria-label="삭제"><i>🗑️</i>삭제</button>`;
@@ -562,7 +564,8 @@ function item(h0){
   </div></div>`;
 }
 const rtOf=h=>Object.values(S.routines||{}).find(r=>r.habits.includes(h.id));
-const rtMem=(r,x)=>habits().filter(h=>r.habits.includes(h.id)&&shown(h,x)&&!(log(x,h.id)||{}).rest);
+const soloOf=(h,x)=>{const m=modeOf(x),l=m?m.solo:S.settings.baseSolo;return !!l&&l.includes(h.id)};
+const rtMem=(r,x)=>habits().filter(h=>r.habits.includes(h.id)&&shown(h,x)&&!soloOf(h,x)&&!(log(x,h.id)||{}).rest);
 const rtT=(r,x)=>rtMem(r,x).map(h=>(log(x,h.id)||{}).t||'').sort().pop()||'';
 const rtOk=(r,x)=>{const ms=rtMem(r,x);if(!ms.length)return null;if(!ms.every(h=>done(h,x)))return false;if(r.by&&ms.some(h=>((log(x,h.id)||{}).t||'')>r.by))return false;return true};
 const rRate=(r,days)=>{const sd=days.filter(x=>rtOk(r,x)!==null),ok=sd.filter(x=>rtOk(r,x));return{sd:sd.length,ok:ok.length,p:pct(ok.length,sd.length)}};
@@ -583,7 +586,7 @@ function rtGroup(r,ms){
 function dayRows(day){
   if(ui.sort)return day.map(item).join('');
   const seen=new Set();let o='';
-  for(const h of day){const r=rtOf(h);if(!r){o+=item(h);continue}if(seen.has(r.id))continue;seen.add(r.id);o+=rtGroup(r,day.filter(x=>r.habits.includes(x.id)))}
+  for(const h of day){const r=rtOf(h);if(!r||soloOf(h,ui.date)){o+=item(h);continue}if(seen.has(r.id))continue;seen.add(r.id);const ms=day.filter(x=>r.habits.includes(x.id)&&!soloOf(x,ui.date));o+=ms.length===1&&rtMem(r,ui.date).length<=1?item(ms[0]):rtGroup(r,ms)}
   return o;
 }
 let RT=null;
@@ -598,7 +601,7 @@ function rtNumSheet(r,list){
 }
 function rtTap(r,el,at){
   if(!check())return;
-  const d=ui.date,ms=habits().filter(h=>r.habits.includes(h.id)&&shown(h,d)&&!(log(d,h.id)||{}).rest);
+  const d=ui.date,ms=rtMem(r,d);
   if(!ms.length)return toast('체크할 습관이 없어요.');
   if(ms.every(h=>done(h,d))){ms.forEach(h=>setLog(d,h.id,null));haptic(false);return render()}
   const nums=[];
@@ -723,6 +726,41 @@ function mdRest(m){
   return o+`</div></div><button class="mdel" data-a="mdDel" data-v="${m.id}">${ui.delArm===m.id?'정말 삭제':'이 모드 삭제'}</button>`;
 }
 const swpO=(k,id,x='')=>`<div class="swp"><div class="acts"><button class="a3" data-a="mgDel" data-v="${k}" data-id="${id}" aria-label="삭제"><i>🗑️</i>삭제</button></div><div class="item mrow${x}">`,swpC='</div></div>';
+const clrFresh=()=>({from:'',to:'',sel:[],shift:false,pick:'from',cm:ui.date.slice(0,7),arm:false});
+const clrTargets=c=>c.sel.length?c.sel.filter(i=>S.habits[i]):null;
+function clrRange(c){const o=[];if(!c.from||!c.to)return o;for(let x=c.from,k=0;x<=c.to&&k<4000;x=add(x,1),k++)o.push(x);return o}
+function clrCount(c){const t=clrTargets(c);let n=0;for(const x of clrRange(c)){const dd=(S.days[x.slice(0,7)]||{})[x]||{};for(const id of Object.keys(dd))if(!t||t.includes(id))n++}return n}
+function clrRun(c){
+  const t=clrTargets(c),mk=new Set();let n=0;
+  for(const x of clrRange(c)){const m=x.slice(0,7),dd=(S.days[m]||{})[x];if(!dd)continue;for(const id of Object.keys(dd))if(!t||t.includes(id)){delete dd[id];n++;mk.add(m)}if(!Object.keys(dd).length){delete S.days[m][x];mk.add(m)}}
+  for(const k of Object.keys(ui.pick||{})){const [id,d]=k.split('|');if(d>=c.from&&d<=c.to&&(!t||t.includes(id)))delete ui.pick[k]}
+  mk.forEach(m=>save('d-'+m));
+  let sh=0;if(c.shift){const nd=add(c.to,1);for(const h of (t?t.map(i=>S.habits[i]):habits())){if(h&&h.start<nd){h.start=nd;sh++}}if(sh)save('habits')}
+  ui.clr=clrFresh();
+  toast(`기록 ${n}개를 지웠어요.${sh?` 시작일 ${sh}개도 바꿨어요.`:''}`);
+}
+function clrBody(){
+  const c=ui.clr||(ui.clr=clrFresh()),f=dt(c.cm+'-01'),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate(),t=today(),fm=x=>x?x.replace(/-/g,'.'):'-',ready=!!(c.from&&c.to),cnt=ready?clrCount(c):0;
+  const box=(k,l,x)=>`<button class="ghost" style="flex:1;margin:0;${c.pick===k?'box-shadow:0 0 0 2px var(--main);':''}" data-a="clrPick" data-v="${k}" aria-pressed="${c.pick===k}">${l} ${fm(x)}</button>`;
+  let cal=`<div class="mcal" style="margin:10px 0"><div class="mhd"><button data-a="clrMon" data-v="-12" aria-label="이전 해">«</button><button data-a="clrMon" data-v="-1" aria-label="이전 달">‹</button><b>${f.getFullYear()}년 ${f.getMonth()+1}월</b><button data-a="clrMon" data-v="1" aria-label="다음 달">›</button><button data-a="clrMon" data-v="12" aria-label="다음 해">»</button></div><div class="cal">${WD.map(w=>`<small>${w}</small>`).join('')}`;
+  for(let i=0;i<f.getDay();i++)cal+='<span></span>';
+  for(let k=1;k<=n;k++){const x=c.cm+'-'+pad(k),on=x===c.from||x===c.to,rg=ready&&x>c.from&&x<c.to;cal+=`<button class="cday${dcls(x)}${on?' on':''}${rg?' rng':''}${x===t?' tod':''}" data-a="clrDay" data-v="${x}" aria-pressed="${on}">${k}</button>`}
+  cal+='</div></div>';
+  return `<p class="hint" style="margin-top:0">고른 기간의 체크·숫자 기록만 지워요. 습관, 루틴, 모드 설정은 그대로예요. 지우기 전에 백업을 해 두면 안전해요.</p>
+  <div style="display:flex;align-items:center;gap:8px">${box('from','시작',c.from)}<span style="color:var(--sub)">→</span>${box('to','끝',c.to)}</div>
+  <p class="hint">${c.pick==='from'?'시작 날짜를 눌러요':'끝 날짜를 눌러요'}</p>${cal}
+  <span class="lab">대상 습관</span><div class="chips"><button class="chip" data-a="clrHab" data-v="all" aria-pressed="${!c.sel.length}">전체</button>${habits().map(h=>`<button class="chip" data-a="clrHab" data-v="h" data-id="${h.id}" aria-pressed="${c.sel.includes(h.id)}">${esc(h.emoji+' '+h.name)}</button>`).join('')}</div>
+  <span class="lab">시작일</span><div class="chips"><button class="chip" data-a="clrShift" aria-pressed="${c.shift}">시작일도 끝 날짜 다음 날로 변경</button></div>
+  <p class="hint">켜면 위 대상 습관의 시작일이 지우는 기간 끝의 다음 날로 함께 바뀌어요.</p>
+  ${ready?`<p class="hint" style="color:var(--text)">${fm(c.from)} ~ ${fm(c.to)} · 지워질 기록 ${cnt}개</p>`:''}
+  <button class="ghost danger" data-a="clrGo">${c.arm?`정말 지울까요? 한 번 더 누르면 지워져요`:'기록 삭제'}</button>${c.arm?`<button class="ghost" data-a="clrNo">취소</button>`:''}`;
+}
+function soloBlock(id){
+  const hs=habits(),on=id==='_base'?hs.filter(h=>baseHas(h.id)):hs.filter(h=>((S.modes[id]||{}).on||[]).includes(h.id)),c=on.filter(h=>rtOf(h));
+  if(!c.length)return '';
+  const sl=(id==='_base'?S.settings.baseSolo:(S.modes[id]||{}).solo)||[];
+  return `<span class="lab">루틴 밖에서 따로 하기</span><div class="chips">${c.map(h=>`<button class="chip" data-a="meSolo" data-v="${id}" data-id="${h.id}" aria-pressed="${sl.includes(h.id)}">${esc(h.emoji+' '+h.name)} <small style="opacity:.7">← ${esc(rtOf(h).name)}</small></button>`).join('')}</div><p class="hint">켜 둔 습관은 이 모드인 날 루틴에서 빠져 혼자 한 줄로 나와요. 루틴 완료 개수에는 들어가지 않아요.</p>`;
+}
 function manage(){
   const cur=S.settings.color||'#6f5f9e',ms=[...Object.values(S.modes).filter(m=>!m.off),...Object.values(S.modes).filter(m=>m.off)];
   const WN=['일','월','화','수','목','금','토'];
@@ -735,6 +773,7 @@ function manage(){
       return `${m.id==='_base'?'<div class="row"><div style="display:contents">':swpO('mode',m.id,m.off?' moff':'')}<button class="hm" data-a="mePick" data-v="${m.id}" aria-expanded="${op}">${esc(m.emoji)} ${esc(m.name)}<small>${m.off?'사용 안 함 · ':''}${esc(m.sub)}</small></button>${m.id==='_base'?'':`<button class="usebtn${m.off?'':' on'}" data-a="mdUse" data-v="${m.id}">${m.off?'사용 안 함':'사용 중'}</button>`}<em style="font-style:normal;color:var(--sub);font-size:12px;padding-left:4px">${op?'▲':'▼'}</em>${m.id==='_base'?'</div></div>':swpC}`+
       (op?`<div class="inl">${m.id==='_base'?'':`<div class="mname"><button class="round mem" data-a="rtEmo" data-v="m:${m.id}" aria-label="이모지 고르기" style="font-size:20px;border-radius:14px;height:38px">${esc(S.modes[m.id].emoji)}</button><input type="text" data-mi="name" maxlength="12" aria-label="모드 이름" onfocus="this.select()" value="${esc(S.modes[m.id].name)}"></div>${ui.rtEmo==='m:'+m.id?picker('mi',S.modes[m.id].emoji):''}`}
         <span class="lab">할 습관</span><div class="chips">${hs.map(h=>`<button class="chip" data-a="meInTog" data-v="${m.id}" data-id="${h.id}" aria-pressed="${m.id==='_base'?baseHas(h.id):S.modes[m.id].on.includes(h.id)}">${esc(h.emoji+' '+h.name)}</button>`).join('')||'<span class="hint">아직 습관이 없어요.</span>'}</div>
+        ${soloBlock(m.id)}
         ${m.id==='_base'?'':mdRest(S.modes[m.id])}</div>`:'')}).join('')+
     `<div class="row"><button class="chip" data-a="meNew">＋ 모드 추가</button></div>`)+
   sec('rt','🔄 루틴',Object.keys(S.routines).length+'개',`<p class="hint" style="margin-top:0">습관 여러 개를 묶어서 루틴으로 만들어요. 루틴을 체크하면 안의 습관이 한꺼번에 체크되고, 통계에는 습관별로 따로 들어가요. 습관은 한 루틴에만 넣을 수 있어요.</p>`+Object.values(S.routines).map(r=>{const op=ui.openRt===r.id;return `${swpO('rt',r.id)}<button class="hm" data-a="rtPick" data-v="${r.id}" aria-expanded="${op}">${esc(r.emoji)} ${esc(r.name)}<small>습관 ${r.habits.filter(i=>S.habits[i]).length}개</small></button><em style="font-style:normal;color:var(--sub);font-size:12px">${op?'▲':'▼'}</em>${swpC}`+(op?`<div class="inl"><div class="mname"><button class="round mem" data-a="rtEmo" data-v="${r.id}" aria-label="이모지 고르기" style="font-size:20px;border-radius:14px;height:38px">${esc(r.emoji)}</button><input type="text" data-ri="name" maxlength="14" aria-label="루틴 이름" onfocus="this.select()" value="${esc(r.name)}"></div>${ui.rtEmo===r.id?picker('ri',r.emoji):''}<div class="row"><span>⏰ 마감 시각</span><input type="time" data-ri="by" aria-label="마감 시각" value="${esc(r.by||'')}"></div><span class="lab">들어갈 습관</span><div class="chips">${hs.map(h=>`<button class="chip" data-a="rtHab" data-v="${r.id}" data-id="${h.id}" aria-pressed="${r.habits.includes(h.id)}">${esc(h.emoji+' '+h.name)}</button>`).join('')||'<span class="hint">아직 습관이 없어요.</span>'}</div><button class="mdel" data-a="rtDel" data-v="${r.id}">${ui.delArm===r.id?'정말 삭제':'이 루틴 삭제'}</button></div>`:'')}).join('')+`<div class="row"><button class="chip" data-a="rtNew">＋ 루틴 추가</button></div>`)+
@@ -743,7 +782,8 @@ function manage(){
   sec('font','🔠 글씨 크기',fontSize()==='big'?'크게':'보통',`<p class="hint" style="margin-top:0">달력·주간 표·아래 메뉴는 그대로 두고, 루틴 이름과 설명 글씨만 커져요.</p><div class="seg" style="margin-top:4px"><button data-a="fontSize" data-v="normal" aria-pressed="${fontSize()!=='big'}">보통</button><button data-a="fontSize" data-v="big" aria-pressed="${fontSize()==='big'}">크게</button></div>`)+
   sec('me','✏️ 앱 이름',appName(),`<p class="hint" style="margin-top:0">위쪽에 보이는 이름이에요. 내 이름으로 바꿔 보세요.</p><input type="text" id="appNameIn" maxlength="14" placeholder="나의 루틴" aria-label="앱 이름" value="${esc(S.settings.appName||'')}">`)+
   sec('backup','💾 백업·복원','',`<p class="hint" style="margin-top:0">습관과 기록을 파일 하나로 저장해 두고, 필요할 때 다시 불러와요.</p><button class="primary" data-a="backup">백업 파일 저장하기</button><label class="ghost" style="display:grid;place-items:center;cursor:pointer">백업 파일 불러오기<input type="file" id="restoreIn" accept=".json,.txt,application/json,text/plain" hidden></label>${ui.restore?`<div class="notice" style="margin:10px 0 0">${esc(String(ui.restore.at||'').slice(0,10))} 백업 · 습관 ${Object.keys(ui.restore.data.habits).length}개<br><b>지금 있는 습관과 기록은 모두 이 파일 내용으로 바뀌어요.</b></div><button class="ghost danger" data-a="restoreGo">이 내용으로 바꾸기</button><button class="ghost" data-a="restoreNo">취소</button>`:''}`)+
-  sec('reset','🧹 처음부터 다시 시작','',`<p class="hint" style="margin-top:0">지금 있는 습관과 기록을 모두 지우고 새로 시작해요. 되돌릴 수 없으니 먼저 백업 파일을 저장해 두세요.</p>${ui.resetArm?`<div class="notice" style="margin:0 0 8px"><b>정말 모두 지울까요?</b></div><button class="ghost danger" data-a="resetGo">네, 모두 지우고 새로 시작</button><button class="ghost" data-a="resetNo">취소</button>`:`<button class="ghost danger" data-a="resetAsk">전체 초기화</button>`}`)+
+  sec('clr','🧹 기록 삭제','기간·습관을 골라 기록만 삭제',clrBody())+
+  sec('reset','♻️ 처음부터 다시 시작','',`<p class="hint" style="margin-top:0">지금 있는 습관과 기록을 모두 지우고 새로 시작해요. 되돌릴 수 없으니 먼저 백업 파일을 저장해 두세요.</p>${ui.resetArm?`<div class="notice" style="margin:0 0 8px"><b>정말 모두 지울까요?</b></div><button class="ghost danger" data-a="resetGo">네, 모두 지우고 새로 시작</button><button class="ghost" data-a="resetNo">취소</button>`:`<button class="ghost danger" data-a="resetAsk">전체 초기화</button>`}`)+
   '';
 }
 function render(){
@@ -946,6 +986,7 @@ const activeModes=()=>Object.values(S.modes).filter(m=>!m.off);
 const ruleOf=d=>{const w=dt(d).getDay();return activeModes().find(m=>(m.wd||[]).includes(w)&&!(m.ex||[]).includes(d))||null};
 const modeOf=d=>{const id=S.dayMode[d];if(id&&S.modes[id]&&!S.modes[id].off)return S.modes[id];if(id==='none')return null;return ruleOf(d)};
 const baseHas=id=>!S.settings.baseOn||S.settings.baseOn.includes(id);
+const whenOf=(h,d)=>{const m=modeOf(d),w=h.whenBy&&h.whenBy[m?m.id:'_base'];return w||h.when};
 const inMode=(h,d)=>{const m=modeOf(d);return m?m.on.includes(h.id):baseHas(h.id)};
 function dmSheet(){
   const list=[{id:'',emoji:'🏠',name:'평소',n:'모든 루틴'},...activeModes().map(m=>({id:m.id,emoji:m.emoji,name:m.name,n:'루틴 '+m.on.filter(i=>S.habits[i]).length+'개'}))];
@@ -989,9 +1030,9 @@ function meSheet(){
 }
 
 /* ---------- 습관 추가·수정 ---------- */
-function blank(){return {id:'',name:'',emoji:'✅',alarm:{on:false,time:'08:00'},goal:1,repeat:{type:'day',every:1,mode:'days',days:[0,1,2,3,4,5,6],n:3,mdays:[1],mmode:'days',nth:1,nwd:0},when:'',altOn:false,altMode:'basic',alts:[],levels:{},tags:[],hl:'',weight:1,track:'',streak:true,priv:false,times:[],start:ui.date}}
+function blank(){return {id:'',name:'',emoji:'✅',alarm:{on:false,time:'08:00'},goal:1,repeat:{type:'day',every:1,mode:'days',days:[0,1,2,3,4,5,6],n:3,mdays:[1],mmode:'days',nth:1,nwd:0},when:'',whenBy:{},altOn:false,altMode:'basic',alts:[],levels:{},tags:[],hl:'',weight:1,track:'',streak:true,priv:false,times:[],start:ui.date}}
 function form(h){
-  F=JSON.parse(JSON.stringify(h));F.repeat={...blank().repeat,...F.repeat};F.tagText=F.tags.join(', ');F.altOn=F.alts.length>0;F.emoOpen='';F.err='';F.more=!!h.id;F.modeIds=h.id?[...(baseHas(h.id)?['_base']:[]),...activeModes().filter(m=>m.on.includes(h.id)).map(m=>m.id)]:['_base',...activeModes().map(m=>m.id)];
+  F=JSON.parse(JSON.stringify(h));F.repeat={...blank().repeat,...F.repeat};F.tagText=F.tags.join(', ');F.altOn=F.alts.length>0;F.emoOpen='';F.err='';F.more=!!h.id;F.whenBy=F.whenBy||{};F.wbOn=Object.values(F.whenBy).some(x=>x);F.modeIds=h.id?[...(baseHas(h.id)?['_base']:[]),...activeModes().filter(m=>m.on.includes(h.id)).map(m=>m.id)]:['_base',...activeModes().map(m=>m.id)];
   drawForm();$('sheet').scrollTop=0;
 }
 function applySuggest(s){const [emoji,name,x]=s;return {emoji,name,...x,levels:{...x.levels||{}},repeat:{...blank().repeat,...x.repeat||{}}}}
@@ -1016,7 +1057,8 @@ function drawForm(){
     o+=`<div class="chips">${fchip('rmmode','days','날짜별 반복',r.mmode!=='nth')}${fchip('rmmode','nth','조건 반복',r.mmode==='nth')}</div>`;
     o+=r.mmode==='nth'?`<span class="lab" style="display:block;margin:10px 0 6px;font-size:12px;color:var(--sub)">매월 몇 번째</span><div class="chips">${NTH.map((n,i)=>fchip('rnth',String(i+1),n,(r.nth||1)===i+1)).join('')}</div><span class="lab" style="display:block;margin:10px 0 6px;font-size:12px;color:var(--sub)">무슨 요일</span><div class="days">${WD.map((w,i)=>`<button data-a="fset" data-v="rnwd:${i}" aria-pressed="${(r.nwd||0)===i}">${w}</button>`).join('')}</div><p class="hint">예: 매월 ${NTH[(r.nth||1)-1]} ${WD[r.nwd||0]}요일</p>`:`<div class="days">${Array.from({length:31},(_,i)=>i+1).map(i=>`<button data-a="fmday" data-v="${i}" aria-pressed="${r.mdays.includes(i)}">${i}</button>`).join('')}</div><p class="hint">그 날짜가 없는 달은 말일에 해요.</p>`;
   }
-  o+=`</div><div class="sec">✅ 언제 할래요?<input type="text" data-f="when" maxlength="20" placeholder="예: 8:00, 출근길" value="${esc(F.when)}" style="margin:6px 0"><div class="chips">${['일어나자마자','출근길','점심 먹고','저녁밥 먹고','자기 전','수시로'].map(w=>fchip('when',w,w,F.when===w)).join('')}</div></div></div>`;
+  {const wms=[...(F.modeIds.includes('_base')?[{id:'_base',emoji:'🏠',name:'평소'}]:[]),...activeModes().filter(m=>F.modeIds.includes(m.id))],canWb=activeModes().length>0;
+  o+=`</div><div class="sec">✅ 언제 할래요?<input type="text" data-f="when" maxlength="20" placeholder="예: 8:00, 출근길" value="${esc(F.when)}" style="margin:6px 0"><div class="chips">${['일어나자마자','출근길','점심 먹고','저녁밥 먹고','자기 전','수시로'].map(w=>fchip('when',w,w,F.when===w)).join('')}</div></div>${canWb?sw('wbOn','🔀 모드별로 다르게',F.wbOn):''}${canWb&&F.wbOn?`<div class="sec">${wms.length?wms.map(m=>`<div class="lvin"><span class="nu" style="flex:none;min-width:64px">${esc(m.emoji)} ${esc(m.name)}</span><input type="text" data-f="wb:${m.id}" maxlength="20" placeholder="${esc(F.when||'예: 8:00, 출근길')}" aria-label="${esc(m.name)} 모드에서 할 시각" value="${esc(F.whenBy[m.id]||'')}"></div>`).join(''):'<p class="hint" style="margin-top:0">이 습관이 들어 있는 모드가 없어요. 관리 탭의 모드 관리에서 먼저 넣어 주세요.</p>'}<p class="hint">비워 둔 모드는 위에 적은 시각·상황으로 나와요.</p></div>`:''}</div>`;}
   o+=`<div class="card">${sw('track','📊 기록 방식',F.track)}${F.track?`<div class="sec"><div class="chips">${fchip('track','num','숫자 기록',F.track==='num')}${fchip('track','time','시각 기록',F.track==='time')}</div><p class="hint">${F.track==='num'?'달성할 때 숫자를 적어요. (예: 136쪽, 59kg)':'달성한 시각이 자동으로 찍혀요.'}</p>${F.track==='num'?`<span class="lab" style="display:block;margin:10px 0 6px;font-size:12px;color:var(--sub)">단위 (선택)</span><input type="text" data-f="unit" maxlength="6" placeholder="예: kg, 쪽, 분" value="${esc(F.unit||'')}" aria-label="단위"><div class="chips" style="margin-top:8px">${units().map(u=>fchip('unit',u,u,F.unit===u)).join('')}</div><p class="hint">단위 목록은 관리 › 단위 관리에서 바꿔요.${F.unit==='mmHg'?' mmHg를 고르면 기록할 때 수축기·이완기 두 칸이 나와요.':''}</p>`:''}</div>`:''}</div>`;
   o+=`<div class="card"><div class="sec">🎚️ 난이도<div class="chips" style="margin:6px 0">${Object.keys(LV).map(k=>fchip('lv',k,LV[k],k in F.levels)).join('')}</div>${Object.keys(LV).filter(k=>k in F.levels).map(k=>`<div class="lvin"><span class="badge ${k}">${LV[k]}</span><input type="text" data-f="lv:${k}" maxlength="20" placeholder="${F.track==='num'?{mini:'가볍게 기준 (예: 3장 이하)',plus:'보통 기준 (예: 7장 이상)',max:'도전 기준 (예: 10장 초과)'}[k]:{mini:'가볍게: 못 미칠 때 할 일',plus:'보통: 기본으로 할 일',max:'도전: 더 해낼 일'}[k]}" aria-label="${LV[k]} 내용" value="${esc(F.levels[k])}"></div>`).join('')}<div class="lvguide"><b>가볍게</b> 힘든 날에도 이어 갈 최소 버전<br><b>보통</b> 일상적으로 하는 기본 버전<br><b>도전</b> 컨디션 좋은 날 도전하는 최고 버전</div><p class="hint">${F.track==='num'?'숫자 기록이면 단계마다 숫자가 들어간 기준을 적어요. 기록한 숫자에 맞춰 난이도가 자동으로 정해지고, 적은 글이 단계 옆에 보여요.<br>📌 숫자 뒤에 <b>이상·이하·미만·초과</b> 중 하나를 꼭 적어야 정확히 적용돼요. 이 네 가지 말만 인식하고, 안 적으면 ‘이상’으로 봐요. (예: 가볍게 3장 이하, 보통 7장 이상, 도전 10장 초과)':'두 단계 이상 고르면 목록에서 드롭다운으로 골라 체크해요.'}</p></div></div>${F.more?'':'<button class="ghost moreb" data-a="fmore">＋ 더 설정하기<small>대체 습관 · 태그 · 중요도 · 모드 · 시작일</small></button>'}`;
   if(F.more){o+=`<div class="card">${sw('altOn','⭕ 대체 습관',F.altOn)}`;
@@ -1049,7 +1091,7 @@ function submit(){
   f.tags=[...new Set(f.tagText.split(',').map(t=>t.trim().replace(/^#/,'')).filter(Boolean))];
   f.alts=f.altOn?f.alts.filter(a=>a.name.trim()).map(a=>({emoji:a.emoji||'✅',name:a.name.trim(),...((a.unit||'').trim()?{unit:a.unit.trim()}:{}),levels:Object.fromEntries(Object.keys(LV).filter(k=>((a.levels||{})[k]||'').trim()).map(k=>[k,a.levels[k].trim()]))})):[];
   if(!f.id){f.id=uid();f.order=habits().reduce((m,h)=>Math.max(m,h.order),0)+1}
-  const mids=f.modeIds||[];delete f.modeIds;delete f.tagText;delete f.altOn;delete f.emoOpen;delete f.calOpen;delete f.calM;delete f.err;delete f.delArm;
+  const mids=f.modeIds||[];{const wb={};if(f.wbOn)for(const[k,x]of Object.entries(f.whenBy||{}))if((x||'').trim())wb[k]=x.trim();f.whenBy=wb}delete f.wbOn;delete f.modeIds;delete f.tagText;delete f.altOn;delete f.emoOpen;delete f.calOpen;delete f.calM;delete f.err;delete f.delArm;
   S.habits[f.id]=f;save('habits');
   {const hb=baseHas(f.id),wb=mids.includes('_base');if(wb&&!hb){S.settings.baseOn=[...(S.settings.baseOn||[]),f.id];save('settings')}else if(!wb&&hb){S.settings.baseOn=(S.settings.baseOn||habits().map(x=>x.id)).filter(i=>i!==f.id);save('settings')}}
   if(Object.keys(S.modes).length){for(const m of activeModes()){const has=m.on.includes(f.id),want=mids.includes(m.id);if(want&&!has)m.on=[...m.on,f.id];else if(!want&&has)m.on=m.on.filter(i=>i!==f.id)}save('modes')}
@@ -1101,6 +1143,7 @@ document.addEventListener('input',e=>{
   if(t.dataset.emoq){ui.emoQ=v;const g=t.parentElement.parentElement.querySelector('.emo');const cur=F?(F.emoOpen==='m'?F.emoji:(F.alts[+F.emoOpen.slice(1)]||{}).emoji):ui.rtEmo==='new'?(RT||{}).emoji:(S.routines[ui.rtEmo]||S.modes[String(ui.rtEmo).slice(2)]||{}).emoji;if(g)g.innerHTML=emoGrid(cur);return}
   const k=t.dataset.f;if(!k||!F)return;
   if(k==='tags')F.tagText=v;
+  else if(k.startsWith('wb:')){F.whenBy=F.whenBy||{};F.whenBy[k.slice(3)]=v}
   else if(k.startsWith('lv:'))F.levels[k.slice(3)]=v;
   else if(k.startsWith('alt:')){const [,i,p,kk]=k.split(':');if(p==='lv'){F.alts[i].levels=F.alts[i].levels||{};F.alts[i].levels[kk]=v}else F.alts[i][p]=v}
   else F[k]=v;
@@ -1179,7 +1222,7 @@ function act(a,v,id,el){
   if(a==='mgDel'){if(armed!==el){armed=el;el.classList.add('arm');el.innerHTML='<i>🗑️</i>정말 삭제';return}armed=null;
     if(v==='habit'){delete S.habits[id];save('habits')}else if(v==='mode'){delete S.modes[id];for(const k in S.dayMode)if(S.dayMode[k]===id)delete S.dayMode[k];ui.openMode='';save('modes');save('dayMode')}else if(v==='rt'){delete S.routines[id];ui.openRt='';save('routines')}}
   if(a==='unitAdd'){const u=(ui.unitNew||'').trim();if(!u)return toast('단위를 적어 주세요.');if(units().includes(u))return toast('이미 있는 단위예요.');S.settings.units=[...units(),u];ui.unitNew='';save('settings')}
-  if(a==='rtTap'){const r=S.routines[v];if(!r)return;if(r.by&&ui.date===today()&&nowHM()>r.by){const ms=habits().filter(h=>r.habits.includes(h.id)&&shown(h,ui.date)&&!(log(ui.date,h.id)||{}).rest);if(ms.length&&!ms.every(h=>done(h,ui.date)))return popOpen(el,[{v:'in',html:'<span>✅ '+r.by+' 마감 안에 했어요</span>'},{v:'late',html:'<span>⏱ 마감 후에 했어요</span>'}],k=>rtTap(r,el,k==='in'?r.by:undefined))}return rtTap(r,el)}
+  if(a==='rtTap'){const r=S.routines[v];if(!r)return;if(r.by&&ui.date===today()&&nowHM()>r.by){const ms=rtMem(r,ui.date);if(ms.length&&!ms.every(h=>done(h,ui.date)))return popOpen(el,[{v:'in',html:'<span>✅ '+r.by+' 마감 안에 했어요</span>'},{v:'late',html:'<span>⏱ 마감 후에 했어요</span>'}],k=>rtTap(r,el,k==='in'?r.by:undefined))}return rtTap(r,el)}
   if(a==='tap'&&h)return tap(h,{},el);
   if(a==='numSave'){const n=$('numIn').value.trim();if(n===''){$('numErr').textContent='숫자를 적어 주세요.';return}const g=S.habits[pending.id];if(!g||!check(g))return close();const l=log(ui.date,g.id)||{c:0};const was=done(g,ui.date);const lvc=g.track==='num'?lvFromNum(g,Number(n)):'';setLog(ui.date,g.id,{...l,...pending.extra,...(lvc?{lv:lvc}:{}),c:was?l.c:(l.c||0)+1,n:Number(n),t:l.t&&was?l.t:nowHM()});fx(el,true);return close()}
   if(a==='minus'&&h){const l=log(ui.date,id);setLog(ui.date,id,l&&l.c>1?{...l,c:l.c-1}:null)}
@@ -1221,6 +1264,14 @@ function act(a,v,id,el){
   if(a==='goManage'){close();ui.tab='set'}
   if(a==='mePick'){ui.rtEmo=null;ui.openMode=ui.openMode===v?'':v;ui.delArm=''}
   if(a==='meInTog'){if(v==='_base'){const cur=S.settings.baseOn||habits().map(x=>x.id);S.settings.baseOn=cur.includes(id)?cur.filter(i=>i!==id):[...cur,id];save('settings')}else{const m=S.modes[v];if(m){m.on=m.on.includes(id)?m.on.filter(i=>i!==id):[...m.on,id];save('modes')}}}
+  if(a==='clrPick'){const c=ui.clr;c.pick=v;c.arm=false;const x=v==='from'?c.from:c.to;if(x)c.cm=x.slice(0,7)}
+  if(a==='clrMon'){const c=ui.clr,d=dt(c.cm+'-01');d.setMonth(d.getMonth()+Number(v));c.cm=ds(d).slice(0,7)}
+  if(a==='clrDay'){const c=ui.clr;c.arm=false;if(c.pick==='from'){c.from=v;if(c.to&&c.to<v)c.to='';c.pick='to'}else if(!c.from||v<c.from){c.from=v;c.to=''}else c.to=v}
+  if(a==='clrHab'){const c=ui.clr;c.arm=false;c.sel=v==='all'?[]:(c.sel.includes(id)?c.sel.filter(i=>i!==id):[...c.sel,id])}
+  if(a==='clrShift'){ui.clr.shift=!ui.clr.shift;ui.clr.arm=false}
+  if(a==='clrNo'){ui.clr.arm=false}
+  if(a==='clrGo'){const c=ui.clr;if(!c.from||!c.to)toast('지울 기간의 시작과 끝 날짜를 골라 주세요.');else if(!c.arm)c.arm=true;else clrRun(c)}
+  if(a==='meSolo'){if(v==='_base'){const c=S.settings.baseSolo||[];S.settings.baseSolo=c.includes(id)?c.filter(i=>i!==id):[...c,id];save('settings')}else{const m=S.modes[v];if(m){const c=m.solo||[];m.solo=c.includes(id)?c.filter(i=>i!==id):[...c,id];save('modes')}}}
   if(a==='meBase'){ME={base:true,id:'',name:'평소',emoji:'🏠',on:habits().filter(x=>baseHas(x.id)).map(x=>x.id),wd:[],ex:[],dates:[],cm:ui.date.slice(0,7)};return meSheet()}
   if(a==='mdUse'){const m=S.modes[v];if(m){if(m.off&&activeModes().length>=4){toast('사용 중인 모드는 4개까지예요. 다른 모드를 먼저 꺼 주세요.');return}m.off=!m.off;save('modes')}}
   if(a==='rtPick'){ui.rtEmo=null;ui.openRt=ui.openRt===v?'':v;ui.delArm=''}
@@ -1244,7 +1295,7 @@ function act(a,v,id,el){
   if(a==='meSave'){
     if(ME.base){S.settings.baseOn=ME.on;save('settings');return close()}
     ME.name=ME.name.trim();if(!ME.name){ME.err='모드 이름을 적어 주세요.';return meSheet()}
-    const mid=ME.id||uid();S.modes[mid]={id:mid,name:ME.name,emoji:ME.emoji.trim()||'🌴',on:ME.on,wd:ME.wd,ex:ME.ex.filter(x=>ME.wd.includes(dt(x).getDay()))};
+    const mid=ME.id||uid();S.modes[mid]={id:mid,solo:(S.modes[mid]||{}).solo||[],name:ME.name,emoji:ME.emoji.trim()||'🌴',on:ME.on,wd:ME.wd,ex:ME.ex.filter(x=>ME.wd.includes(dt(x).getDay()))};
     for(const k in S.dayMode)if(S.dayMode[k]===mid&&!ME.dates.includes(k))delete S.dayMode[k];
     ME.dates.forEach(x=>S.dayMode[x]=mid);save('modes');save('dayMode');render();return close();
   }
@@ -1347,8 +1398,8 @@ function paintName(){
 }
 const BKEY='routine-lastbk-v1',SKEY='routine-since-v1',NKEY='routine-bksnooze-v1',BK_DAYS=7;
 function markBackup(){lsSet(BKEY,today());lsSet(NKEY,'')}
-const APP_VERSION='2026-12-31-v7';
-const UPDATE_NOTES=['관리 탭 맨 위에 ‘홈 화면에 앱 설치’ 카드가 생겼어요. 설치 방법을 바로 보고 설치할 수 있어요.'];
+const APP_VERSION='2027-01-01-v9';
+const UPDATE_NOTES=['모드마다 ‘루틴 밖에서 따로 하기’를 정할 수 있어요. 평소·방학처럼 루틴이 달라지는 날에, 고른 습관만 루틴에서 빼서 한 줄로 따로 볼 수 있어요.','관리 탭에 ‘기록 삭제’가 생겼어요. 기간과 습관을 골라 체크·숫자 기록만 지우고, 습관 설정은 그대로 둬요. 한 번 더 눌러야 지워져요.','습관 추가·수정 화면의 ‘언제 할래요?’에서 ‘모드별로 다르게’를 켜면 평소·모드마다 시각이나 상황을 따로 적을 수 있어요.','루틴에 그날 보이는 습관이 하나뿐이면 루틴 묶음 없이 일반 습관 줄처럼 보여요.','관리 탭 맨 위에 ‘홈 화면에 앱 설치’ 카드가 생겼어요.','대체 습관을 고르는 창에서 긴 이름이 ‘…’로 잘리던 것을 고쳐서 이름이 모두 보여요.'];
 const VKEY='routine-version-v1';
 function modalOpen(html){$('popBody').innerHTML=html;$('popup').hidden=false}
 function modalClose(){$('popup').hidden=true;$('popBody').innerHTML=''}
