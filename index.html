@@ -368,6 +368,8 @@ html.big .inst p,html.big .inst ol{font-size:15.5px}
 <script>
 const $=id=>document.getElementById(id);
 const WD=['일','월','화','수','목','금','토'];
+const dim=f=>new Date(f.getFullYear(),f.getMonth()+1,0).getDate();
+const monAdd=(ym,n)=>{const d=dt(ym+'-01');d.setMonth(d.getMonth()+Number(n));return ds(d).slice(0,7)};
 const pad=n=>String(n).padStart(2,'0');
 const ds=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const dt=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
@@ -378,7 +380,6 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const LV={mini:'가볍게',plus:'보통',max:'도전'};
 const HL=['#fdf0a8','#d9efd2','#fbdbe6','#dbe8fa'];
-const COLORS=[['청록','#35756f'],['올리브','#6b7a3f'],['물빛','#3f6f9a'],['라벤더','#6f5f9e'],['장미','#96606a']];
 const DEF_UNITS=['kg','쪽','분','장','회','km','mmHg'];
 const units=()=>Array.isArray(S.settings.units)?S.settings.units:DEF_UNITS;
 const EMO=[
@@ -412,12 +413,13 @@ const log=(d,id)=>((S.days[d.slice(0,7)]||{})[d]||{})[id];
 const done=(h,d)=>{const l=log(d,h.id);return !!l&&l.c>=h.goal};
 const weekStart=d=>add(d,-dt(d).getDay());
 function weekDone(h,d){let n=0;for(let i=weekStart(d);i<d;i=add(i,1))if(done(h,i))n++;return n}
+const repOf=(h,d)=>{const m=modeOf(d);return (h.repeatBy&&h.repeatBy[m?m.id:'_base'])||h.repeat};
 function shown(h,d){
   if(h.hidden||d<h.start||!inMode(h,d))return false;
-  const r=h.repeat,x=dt(d);
+  const r=repOf(h,d),x=dt(d);
   if(r.type==='day')return Math.round((x-dt(h.start))/864e5)%(r.every||1)===0;
   if(r.type==='week')return r.mode==='n'?weekDone(h,d)<r.n||!!log(d,h.id):r.days.includes(x.getDay());
-  const last=new Date(x.getFullYear(),x.getMonth()+1,0).getDate();
+  const last=dim(x);
   if(r.mmode==='nth'){const g=x.getDate();return x.getDay()===(r.nwd||0)&&(r.nth===5?g+7>last:Math.ceil(g/7)===(r.nth||1))}
   return r.mdays.some(m=>Math.min(m,last)===x.getDate());
 }
@@ -425,7 +427,7 @@ function shown(h,d){
 function due(h,d){
   if(!shown(h,d))return false;
   const rl=log(d,h.id);if(rl&&rl.rest)return false;
-  const r=h.repeat;
+  const r=repOf(h,d);
   if(r.type==='week'&&r.mode==='n')return !!log(d,h.id)||r.n-weekDone(h,d)>=7-dt(d).getDay();
   return true;
 }
@@ -437,9 +439,10 @@ function rate(d){
 const tone=d=>{if(d>today())return '';const p=rate(d);return p===null?'':p>=80?'b':p>=70?'g':p>=40?'y':'r'};
 function streak(h,d){
   let n=0,i=d;
-  if(h.repeat.type==='week'&&h.repeat.mode==='n'){
+  const rp=repOf(h,d);
+  if(rp.type==='week'&&rp.mode==='n'){
     let w=weekStart(d),k=0;
-    while(w>=weekStart(h.start)&&k<260){let c=0;for(let j=0;j<7;j++)if(done(h,add(w,j))&&add(w,j)<=d)c++;if(c>=h.repeat.n)n++;else if(k)break;w=add(w,-7);k++}
+    while(w>=weekStart(h.start)&&k<260){let c=0;for(let j=0;j<7;j++)if(done(h,add(w,j))&&add(w,j)<=d)c++;if(c>=rp.n)n++;else if(k)break;w=add(w,-7);k++}
     return n+'주';
   }
   if(!done(h,i))i=add(i,-1);
@@ -454,7 +457,6 @@ function save(key){
   chain[key]=(chain[key]||Promise.resolve()).then(()=>persist(key)).catch(()=>toast('저장하지 못했어요. 잠시 뒤 다시 눌러 주세요.'));
 }
 const body=key=>key.startsWith('d-')?{days:S.days[key.slice(2)]||{}}:{data:S[key]};
-function take(key,v){const c=JSON.parse(JSON.stringify(v));if(key.startsWith('d-'))S.days[key.slice(2)]=c.days||{};else if(key in S)S[key]=c.data||{}}
 /* 체크 효과음 */
 let AC=null,dingAt=0;
 function ding(){
@@ -552,14 +554,13 @@ function item(h0){
   if(alt&&alt.level&&!lk.length)lv=`<span class="badge ${alt.level}">${LV[alt.level]}</span>`;
   else if(lk.length>1&&!ui.sort&&h.track!=='num')lv=`<button class="badge ${cl||'none'} dd" data-a="ddlv" data-id="${h.id}" aria-haspopup="listbox" aria-label="난이도">${cl?LV[cl]+(h.levels[cl]?' · '+esc(h.levels[cl]):''):'난이도'} ▾</button>`;
   else if(lk.length&&cl)lv=`<span class="badge ${cl}">${LV[cl]}${h.track==='num'?(l&&l.n!=null?' · '+esc(l.n)+esc(unitOf(h)):''):h.levels[cl]?' · '+esc(h.levels[cl]):''}</span>`;
-  const as=false&&h.alts.length?`<span class="alts" role="group" aria-label="대체 습관"><button data-a="altpick" data-id="${h.id}" data-v="" aria-pressed="${!alt}">기본</button>${h.alts.map((a2,i2)=>`<button data-a="altpick" data-id="${h.id}" data-v="${i2}" aria-pressed="${ai===i2}">${esc(a2.emoji+' '+a2.name)}</button>`).join('')}</span>`:'';
-  const when=[whenOf(h,d),h.weight>1?'×'+h.weight:'',h.repeat.mode==='n'&&h.repeat.type==='week'?`이번 주 ${weekDone(h,d)+(ok?1:0)}/${h.repeat.n}`:''].filter(Boolean).map(esc).join(' · ');
+  const when=[whenOf(h,d),h.weight>1?'×'+h.weight:'',repOf(h,d).mode==='n'&&repOf(h,d).type==='week'?`이번 주 ${weekDone(h,d)+(ok?1:0)}/${repOf(h,d).n}`:''].filter(Boolean).map(esc).join(' · ');
   const resTx=ok&&h.track==='num'&&l&&l.n!=null&&!(lk.length&&cl&&unitOf(h)!=='mmHg')?`<span class="res" data-a="numEdit" data-id="${h.id}">${esc(l.n)}${l.n2!=null?'/'+esc(l.n2):''}${esc(unitOf(h))}</span>`:'';
   const nm=h.hl?`<span class="hl" style="background:${HL.includes(h.hl)?h.hl:HL[0]}">${esc(name)}</span>`:esc(name);
   const acts=`<button class="a1" data-a="edit" data-id="${h.id}" aria-label="수정"><i>✏️</i>수정</button><button class="a2" data-a="rest" data-id="${h.id}" aria-label="${rest?'쉬기 취소':'쉬어가기'}"><i>${rest?'↩️':'😴'}</i>${rest?'취소':'쉬기'}</button><button class="a3" data-a="swdel" data-id="${h.id}" aria-label="삭제"><i>🗑️</i>삭제</button>`;
   return `<div class="swp" data-row="${h.id}"><div class="acts">${ui.sort?'':acts}</div><div class="item${ok?' done':''}${rest?' rest':''}${h.goal>1?' prog':''}"${h.goal>1?` style="--pg:${Math.min(100,Math.round((l?l.c||0:0)/h.goal*100))}%"`:''}>
   <button class="rec" data-a="tap" data-id="${h.id}" aria-label="${esc(name)} 체크"><i>${esc(emoji)}</i></button>
-  <div class="mid" style="cursor:default"><small>${when||'언제든'}</small><span class="nm">${lv}${nm}${resTx}${as}</span></div>
+  <div class="mid" style="cursor:default"><small>${when||'언제든'}</small><span class="nm">${lv}${nm}${resTx}</span></div>
   ${ui.sort?`<span class="grip" data-grip="${h.id}" aria-label="끌어서 순서 바꾸기">≡</span>`:`<div class="side"><span class="rcd" data-a="${ok&&h.track==='num'?'numEdit':'tap'}" data-id="${h.id}">${rec}</span>${h.streak?`<span class="fire">🔥 ${streak(h,d)}</span>`:''}</div>`}
   </div></div>`;
 }
@@ -570,7 +571,7 @@ const rtT=(r,x)=>rtMem(r,x).map(h=>(log(x,h.id)||{}).t||'').sort().pop()||'';
 const rtOk=(r,x)=>{const ms=rtMem(r,x);if(!ms.length)return null;if(!ms.every(h=>done(h,x)))return false;if(r.by&&ms.some(h=>((log(x,h.id)||{}).t||'')>r.by))return false;return true};
 const rRate=(r,days)=>{const sd=days.filter(x=>rtOk(r,x)!==null),ok=sd.filter(x=>rtOk(r,x));return{sd:sd.length,ok:ok.length,p:pct(ok.length,sd.length)}};
 function rtCal(r,m){
-  const first=dt(m+'-01'),last=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),t=today();let o='';
+  const first=dt(m+'-01'),last=dim(first),t=today();let o='';
   for(let i=0;i<first.getDay();i++)o+='<i></i>';
   for(let k=1;k<=last;k++){const x=m+'-'+pad(k),ok=rtOk(r,x),any=rtMem(r,x).some(h=>log(x,h.id)&&log(x,h.id).c);o+=`<span class="${ok===null||x>t?'n':ok?'d':any?'p':''}">${k}</span>`}
   return `<div class="mc">${o}</div>`;
@@ -639,7 +640,7 @@ function home(){
   return o+calendar(true);
 }
 function calendar(nav){
-  const m=ui.month,first=dt(m+'-01'),last=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  const m=ui.month,first=dt(m+'-01'),last=dim(first);
   let o=(nav?`<div class="mnav"><button class="round" data-a="month" data-v="-1" aria-label="이전 달">‹</button><b>${first.getFullYear()}년 ${first.getMonth()+1}월</b><button class="round" data-a="month" data-v="1" aria-label="다음 달">›</button></div>`:'')+`<div class="card"><div class="cal">${WD.map(w=>`<small>${w}</small>`).join('')}${'<span></span>'.repeat(first.getDay())}`;
   for(let i=1;i<=last;i++){const x=m+'-'+pad(i);o+=`<button data-a="open" data-v="${x}" aria-label="${x}"><span class="dot ${tone(x)}${x===ui.date?' sel':''}">${i}</span></button>`}
   return o+'</div></div><p class="hint">파랑 80% 이상 · 초록 70% 이상 · 노랑 40% 이상 · 빨강 40% 미만</p>';
@@ -647,7 +648,7 @@ function calendar(nav){
 const pct=(a,b)=>b?Math.round(a/b*100):0;
 function hRate(h,days){const sd=days.filter(x=>due(h,x)),ok=sd.filter(x=>done(h,x));return {sd:sd.length,ok:ok.length,p:pct(ok.length,sd.length)}}
 function miniCal(h,m){
-  const first=dt(m+'-01'),last=new Date(first.getFullYear(),first.getMonth()+1,0).getDate(),t=today();let o='';
+  const first=dt(m+'-01'),last=dim(first),t=today();let o='';
   for(let i=0;i<first.getDay();i++)o+='<i></i>';
   for(let k=1;k<=last;k++){const x=m+'-'+pad(k),l=log(x,h.id),c=l&&l.rest?'z':done(h,x)?'d':l&&l.c?'p':x>t||!shown(h,x)?'n':'';o+=`<span class="${c}">${k}</span>`}
   return `<div class="mc">${o}</div>`;
@@ -658,7 +659,7 @@ function stats(){
 }
 const statSeg=()=>`<div class="seg" style="margin:0 0 4px">${[['m','월간'],['y','연간']].map(([v,n])=>`<button data-a="sp" data-v="${v}" aria-pressed="${(ui.sp||'m')===v}">${n}</button>`).join('')}</div>`;
 function statsMonth(){
-  const m=ui.month,first=dt(m+'-01'),last=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  const m=ui.month,first=dt(m+'-01'),last=dim(first);
   const days=[];for(let i=1;i<=last;i++){const x=m+'-'+pad(i);if(x<=today())days.push(x)}
   const rs=days.map(rate).filter(v=>v!==null),avg=rs.length?Math.round(rs.reduce((a,b)=>a+b,0)/rs.length):null,green=rs.filter(v=>v>=70).length;
   const hs=habits().filter(h=>!h.hidden),active=days.filter(x=>hs.some(h=>done(h,x))).length;
@@ -708,8 +709,8 @@ function statsYear(){
   return o;
 }
 const NTH=['첫 번째','두 번째','세 번째','네 번째','마지막'];
-function repeatText(h){
-  const r=h.repeat;
+function repeatText(h,d){
+  const r=d?repOf(h,d):h.repeat;
   if(r.type==='day')return r.every>1?r.every+'일마다':'매일';
   if(r.type==='week')return r.mode==='n'?'주 '+r.n+'일':r.days.length===7?'매일':r.days.map(i=>WD[i]).join('·');
   if(r.mmode==='nth')return '매월 '+NTH[(r.nth||1)-1]+' '+WD[r.nwd||0]+'요일';
@@ -717,9 +718,9 @@ function repeatText(h){
 }
 const mdOn=(m,d)=>{const x=S.dayMode[d];if(x)return x===m.id;return (m.wd||[]).includes(dt(d).getDay())&&!(m.ex||[]).includes(d)};
 function mdRest(m){
-  const cm=ui.mcm||ui.date.slice(0,7),f=dt(cm+'-01'),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate(),t=today();
-  let o=`<span class="lab">매주 반복</span><div class="chips">${['일','월','화','수','목','금','토'].map((w,i)=>`<button class="chip" data-a="mdWd" data-v="${m.id}" data-id="${i}" aria-pressed="${(m.wd||[]).includes(i)}">${w}</button>`).join('')}</div>
-  <span class="lab">적용할 날짜</span><div class="mcal">${ui.ymO==='mode'?ymGrid('mode',f):ymHead('mode',f,'mdMon','mdMon')+`<div class="cal">${['일','월','화','수','목','금','토'].map(w=>`<small>${w}</small>`).join('')}`}`;
+  const cm=ui.mcm||ui.date.slice(0,7),f=dt(cm+'-01'),n=dim(f),t=today();
+  let o=`<span class="lab">매주 반복</span><div class="chips">${WD.map((w,i)=>`<button class="chip" data-a="mdWd" data-v="${m.id}" data-id="${i}" aria-pressed="${(m.wd||[]).includes(i)}">${w}</button>`).join('')}</div>
+  <span class="lab">적용할 날짜</span><div class="mcal">${ui.ymO==='mode'?ymGrid('mode',f):ymHead('mode',f,'mdMon','mdMon')+`<div class="cal">${WD.map(w=>`<small>${w}</small>`).join('')}`}`;
   if(ui.ymO==='mode')return o+`</div><button class="mdel" data-a="mdDel" data-v="${m.id}">${ui.delArm===m.id?'정말 삭제':'이 모드 삭제'}</button>`;
   for(let i=0;i<f.getDay();i++)o+='<span></span>';
   for(let k=1;k<=n;k++){const x=cm+'-'+String(k).padStart(2,'0'),on=mdOn(m,x);o+=`<button class="mday${dcls(x)}${on?' on':''}${x===t?' tod':''}" data-a="mdDay" data-v="${m.id}" data-id="${x}" aria-pressed="${on}">${k}</button>`}
@@ -740,7 +741,7 @@ function clrRun(c){
   toast(`기록 ${n}개를 지웠어요.${sh?` 시작일 ${sh}개도 바꿨어요.`:''}`);
 }
 function clrBody(){
-  const c=ui.clr||(ui.clr=clrFresh()),f=dt(c.cm+'-01'),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate(),t=today(),fm=x=>x?x.replace(/-/g,'.'):'-',ready=!!(c.from&&c.to),cnt=ready?clrCount(c):0;
+  const c=ui.clr||(ui.clr=clrFresh()),f=dt(c.cm+'-01'),n=dim(f),t=today(),fm=x=>x?x.replace(/-/g,'.'):'-',ready=!!(c.from&&c.to),cnt=ready?clrCount(c):0;
   const box=(k,l,x)=>`<button class="ghost" style="flex:1;margin:0;${c.pick===k?'box-shadow:0 0 0 2px var(--main);':''}" data-a="clrPick" data-v="${k}" aria-pressed="${c.pick===k}">${l} ${fm(x)}</button>`;
   let cal=`<div class="mcal" style="margin:10px 0"><div class="mhd"><button data-a="clrMon" data-v="-12" aria-label="이전 해">«</button><button data-a="clrMon" data-v="-1" aria-label="이전 달">‹</button><b>${f.getFullYear()}년 ${f.getMonth()+1}월</b><button data-a="clrMon" data-v="1" aria-label="다음 달">›</button><button data-a="clrMon" data-v="12" aria-label="다음 해">»</button></div><div class="cal">${WD.map(w=>`<small>${w}</small>`).join('')}`;
   for(let i=0;i<f.getDay();i++)cal+='<span></span>';
@@ -763,12 +764,11 @@ function soloBlock(id){
 }
 function manage(){
   const cur=S.settings.color||'#6f5f9e',ms=[...Object.values(S.modes).filter(m=>!m.off),...Object.values(S.modes).filter(m=>m.off)];
-  const WN=['일','월','화','수','목','금','토'];
-  const sumM=m=>{const nd=Object.keys(S.dayMode).filter(k=>S.dayMode[k]===m.id).length,t=[`루틴 ${m.on.filter(i=>S.habits[i]).length}개`];if((m.wd||[]).length)t.push('매주 '+m.wd.map(i=>WN[i]).join('·'));if(nd)t.push(`지정 ${nd}일`);return t.join(' · ')};
+  const sumM=m=>{const nd=Object.keys(S.dayMode).filter(k=>S.dayMode[k]===m.id).length,t=[`루틴 ${m.on.filter(i=>S.habits[i]).length}개`];if((m.wd||[]).length)t.push('매주 '+m.wd.map(i=>WD[i]).join('·'));if(nd)t.push(`지정 ${nd}일`);return t.join(' · ')};
   const so=ui.setOpen||(ui.setOpen={});
   const sec=(k,t,sum,body)=>`<div class="card" style="margin-top:10px"><button class="accH" data-a="setOpen" data-v="${k}" aria-expanded="${!!so[k]}"><span style="font-size:16px">${t}</span><small>${esc(sum)}</small><em>${so[k]?'▲':'▼'}</em></button>${so[k]?`<div class="accB">${body}</div>`:''}</div>`;
   const hs=habits();
-  return installCard()+sec('mode','🗓️ 모드 관리',`${activeModes().length}/4 사용 중`,`<p class="hint" style="margin-top:0">모드를 누르면 할 습관, 매주 반복, 적용할 날짜가 펼쳐져요. 사용 중인 모드는 4개까지예요. 쓰지 않는 모드는 ‘사용 안 함’으로 꺼 두면 습관 설정에서 빠져요. 해당하는 모드가 없는 날은 ‘평소’예요.</p>`+
+  return installCard()+sec('mode','🗓️ 모드 관리',`${activeModes().length}/4 사용 중`,`<p class="hint" style="margin-top:0">모드를 누르면 할 습관, 루틴 밖에서 따로 하기, 매주 반복, 적용할 날짜가 펼쳐져요. 사용 중인 모드는 4개까지고, 해당하는 모드가 없는 날은 ‘평소’예요.</p>`+
     [{id:'_base',emoji:'🏠',name:'평소',sub:`루틴 ${hs.filter(x=>baseHas(x.id)).length}개`},...ms.map(m=>({id:m.id,emoji:m.emoji,name:m.name,sub:sumM(m),off:m.off}))].map(m=>{const op=ui.openMode===m.id;
       return `${m.id==='_base'?'<div class="row"><div style="display:contents">':swpO('mode',m.id,m.off?' moff':'')}<button class="hm" data-a="mePick" data-v="${m.id}" aria-expanded="${op}">${esc(m.emoji)} ${esc(m.name)}<small>${m.off?'사용 안 함 · ':''}${esc(m.sub)}</small></button>${m.id==='_base'?'':`<button class="usebtn${m.off?'':' on'}" data-a="mdUse" data-v="${m.id}">${m.off?'사용 안 함':'사용 중'}</button>`}<em style="font-style:normal;color:var(--sub);font-size:12px;padding-left:4px">${op?'▲':'▼'}</em>${m.id==='_base'?'</div></div>':swpC}`+
       (op?`<div class="inl">${m.id==='_base'?'':`<div class="mname"><button class="round mem" data-a="rtEmo" data-v="m:${m.id}" aria-label="이모지 고르기" style="font-size:20px;border-radius:14px;height:38px">${esc(S.modes[m.id].emoji)}</button><input type="text" data-mi="name" maxlength="12" aria-label="모드 이름" onfocus="this.select()" value="${esc(S.modes[m.id].name)}"></div>${ui.rtEmo==='m:'+m.id?picker('mi',S.modes[m.id].emoji):''}`}
@@ -779,11 +779,9 @@ function manage(){
   sec('rt','🔄 루틴',Object.keys(S.routines).length+'개',`<p class="hint" style="margin-top:0">습관 여러 개를 묶어서 루틴으로 만들어요. 루틴을 체크하면 안의 습관이 한꺼번에 체크되고, 통계에는 습관별로 따로 들어가요. 습관은 한 루틴에만 넣을 수 있어요.</p>`+Object.values(S.routines).map(r=>{const op=ui.openRt===r.id;return `${swpO('rt',r.id)}<button class="hm" data-a="rtPick" data-v="${r.id}" aria-expanded="${op}">${esc(r.emoji)} ${esc(r.name)}<small>습관 ${r.habits.filter(i=>S.habits[i]).length}개</small></button><em style="font-style:normal;color:var(--sub);font-size:12px">${op?'▲':'▼'}</em>${swpC}`+(op?`<div class="inl"><div class="mname"><button class="round mem" data-a="rtEmo" data-v="${r.id}" aria-label="이모지 고르기" style="font-size:20px;border-radius:14px;height:38px">${esc(r.emoji)}</button><input type="text" data-ri="name" maxlength="14" aria-label="루틴 이름" onfocus="this.select()" value="${esc(r.name)}"></div>${ui.rtEmo===r.id?picker('ri',r.emoji):''}<div class="row"><span>⏰ 마감 시각</span><input type="time" data-ri="by" aria-label="마감 시각" value="${esc(r.by||'')}"></div><span class="lab">들어갈 습관</span><div class="chips">${hs.map(h=>`<button class="chip" data-a="rtHab" data-v="${r.id}" data-id="${h.id}" aria-pressed="${r.habits.includes(h.id)}">${esc(h.emoji+' '+h.name)}</button>`).join('')||'<span class="hint">아직 습관이 없어요.</span>'}</div><button class="mdel" data-a="rtDel" data-v="${r.id}">${ui.delArm===r.id?'정말 삭제':'이 루틴 삭제'}</button></div>`:'')}).join('')+`<div class="row"><button class="chip" data-a="rtNew">＋ 루틴 추가</button></div>`)+
   sec('habit','📋 습관 관리',hs.filter(h=>!h.hidden).length+'/'+hs.length+'개 표시',`<p class="hint" style="margin-top:0">스위치를 끄면 목록과 달성률에서 숨겨져요. 기록은 그대로 남아요. 줄을 누르면 수정, 왼쪽으로 밀면 삭제예요.</p>${hs.length?`<button class="ghost" style="margin:0 0 6px" data-a="bulkStart">📅 시작일 한 번에 바꾸기</button>`:''}${hs.map(h=>`${swpO('habit',h.id)}<button class="hm${h.hidden?' dim':''}" data-a="edit" data-id="${h.id}">${esc(h.emoji)} ${esc(h.name)}<small>${esc([h.when,repeatText(h)].filter(Boolean).join(' · '))}</small></button><button class="sw" role="switch" data-a="hideTog" data-id="${h.id}" aria-checked="${!h.hidden}" aria-label="${esc(h.name)} 보이기"></button>${swpC}`).join('')||'<div class="empty">아직 습관이 없어요.</div>'}`)+
   sec('unit','📏 단위 관리',units().length+'개',`<p class="hint" style="margin-top:0">습관의 숫자 기록에서 고르는 단위예요. 누르면 삭제할 수 있어요. 이미 그 단위를 쓰는 습관은 그대로예요.</p><div class="chips" style="gap:8px;padding:4px 0">${units().map(u=>`<button class="chip uchip dd" data-a="unitPop" data-v="${esc(u)}" style="min-height:40px;font-size:15px;padding:6px 18px">${esc(u)}</button>`).join('')||'<span class="hint">단위가 없어요.</span>'}</div><div class="addline"><input type="text" id="unitNew" maxlength="6" placeholder="새 단위 (예: mg/dL)" aria-label="새 단위" value="${esc(ui.unitNew||'')}"><button class="chip" data-a="unitAdd" style="min-height:44px">＋ 추가</button></div>`)+
-  sec('font','🔠 글씨 크기',fontSize()==='big'?'크게':'보통',`<p class="hint" style="margin-top:0">달력·주간 표·아래 메뉴는 그대로 두고, 루틴 이름과 설명 글씨만 커져요.</p><div class="seg" style="margin-top:4px"><button data-a="fontSize" data-v="normal" aria-pressed="${fontSize()!=='big'}">보통</button><button data-a="fontSize" data-v="big" aria-pressed="${fontSize()==='big'}">크게</button></div>`)+
-  sec('me','✏️ 앱 이름',appName(),`<p class="hint" style="margin-top:0">위쪽에 보이는 이름이에요. 내 이름으로 바꿔 보세요.</p><input type="text" id="appNameIn" maxlength="14" placeholder="나의 루틴" aria-label="앱 이름" value="${esc(S.settings.appName||'')}">`)+
+  sec('disp','🎨 화면 설정',appName()+' · 글씨 '+(fontSize()==='big'?'크게':'보통'),`<span class="lab" style="margin-top:0">앱 이름</span><input type="text" id="appNameIn" maxlength="14" placeholder="나의 루틴" aria-label="앱 이름" value="${esc(S.settings.appName||'')}"><span class="lab">글씨 크기</span><div class="seg"><button data-a="fontSize" data-v="normal" aria-pressed="${fontSize()!=='big'}">보통</button><button data-a="fontSize" data-v="big" aria-pressed="${fontSize()==='big'}">크게</button></div><p class="hint">달력·주간 표·아래 메뉴는 그대로 두고, 루틴 이름과 설명 글씨만 커져요.</p>`)+
   sec('backup','💾 백업·복원','',`<p class="hint" style="margin-top:0">습관과 기록을 파일 하나로 저장해 두고, 필요할 때 다시 불러와요.</p><button class="primary" data-a="backup">백업 파일 저장하기</button><label class="ghost" style="display:grid;place-items:center;cursor:pointer">백업 파일 불러오기<input type="file" id="restoreIn" accept=".json,.txt,application/json,text/plain" hidden></label>${ui.restore?`<div class="notice" style="margin:10px 0 0">${esc(String(ui.restore.at||'').slice(0,10))} 백업 · 습관 ${Object.keys(ui.restore.data.habits).length}개<br><b>지금 있는 습관과 기록은 모두 이 파일 내용으로 바뀌어요.</b></div><button class="ghost danger" data-a="restoreGo">이 내용으로 바꾸기</button><button class="ghost" data-a="restoreNo">취소</button>`:''}`)+
-  sec('clr','🧹 기록 삭제','기간·습관을 골라 기록만 삭제',clrBody())+
-  sec('reset','♻️ 처음부터 다시 시작','',`<p class="hint" style="margin-top:0">지금 있는 습관과 기록을 모두 지우고 새로 시작해요. 되돌릴 수 없으니 먼저 백업 파일을 저장해 두세요.</p>${ui.resetArm?`<div class="notice" style="margin:0 0 8px"><b>정말 모두 지울까요?</b></div><button class="ghost danger" data-a="resetGo">네, 모두 지우고 새로 시작</button><button class="ghost" data-a="resetNo">취소</button>`:`<button class="ghost danger" data-a="resetAsk">전체 초기화</button>`}`)+
+  sec('data','🧹 기록 삭제·초기화','기간별 삭제 · 전체 초기화',clrBody()+`<div style="height:1px;background:var(--line);margin:16px 0 12px"></div>`+`<p class="hint" style="margin-top:0">지금 있는 습관과 기록을 모두 지우고 새로 시작해요. 되돌릴 수 없으니 먼저 백업 파일을 저장해 두세요.</p>${ui.resetArm?`<div class="notice" style="margin:0 0 8px"><b>정말 모두 지울까요?</b></div><button class="ghost danger" data-a="resetGo">네, 모두 지우고 새로 시작</button><button class="ghost" data-a="resetNo">취소</button>`:`<button class="ghost danger" data-a="resetAsk">전체 초기화</button>`}`)+
   '';
 }
 function render(){
@@ -866,14 +864,9 @@ function tap(h0,extra,el){
 function open(html,full){$('sheet').className=full?'full':'';$('sheet').innerHTML=html;$('shade').hidden=false;$('sheet').scrollTop=0}
 function rtRedraw(){if(RT&&!$('shade').hidden){const y=$('sheet').scrollTop;rtSheet();$('sheet').scrollTop=y}else render()}
 function setRtEmo(e){if(ui.rtEmo==='new'){if(RT)RT.emoji=e}else if(String(ui.rtEmo).startsWith('m:')){const m=S.modes[ui.rtEmo.slice(2)];if(m){m.emoji=e;save('modes')}}else{const r=S.routines[ui.rtEmo];if(r){r.emoji=e;save('routines')}}ui.rtEmo=null;rtRedraw()}
-function close(){ui.rtEmo=null;F=null;ME=null;DM=null;RT=null;$('shade').hidden=true;render()}
+function close(){ui.rtEmo=null;F=null;DM=null;RT=null;$('shade').hidden=true;render()}
 const head=t=>`<div class="shead"><span></span><h3>${esc(t)}</h3><span></span></div>`;
-let pending=null,ME=null,DM=null;
-function numberSheet(h,extra){
-  pending={id:h.id,extra};const l=log(ui.date,h.id);
-  open(head(h.emoji+' '+h.name)+`<span class="lab">오늘의 숫자${unitOf(h)?' ('+esc(unitOf(h))+')':' (예: 136)'}</span>${Object.keys(LV).filter(k=>k in h.levels).length?`<p class="hint">${Object.keys(LV).filter(k=>k in h.levels).map(k=>LV[k]+' '+(thr(h,k)??'?')+' 이상').join(' · ')} — 숫자에 맞춰 난이도가 자동으로 정해져요.</p>`:''}<div class="nrow2"><input type="number" id="numIn" inputmode="decimal" value="${l&&l.n!=null?esc(l.n):''}">${unitOf(h)?`<span class="nu">${esc(unitOf(h))}</span>`:''}</div><p class="err" id="numErr"></p><button class="primary" data-a="numSave">기록하기</button>${done(h,ui.date)?`<button class="ghost danger" data-a="clear" data-id="${h.id}">이 날 기록 지우기</button>`:''}`);
-  $('numIn').focus();
-}
+let DM=null;
 /* ---------- 제자리 드롭다운 ---------- */
 const popEl=document.createElement('div');popEl.id='pop';popEl.hidden=true;popEl.setAttribute('role','listbox');document.body.append(popEl);
 let popOff=null;
@@ -993,15 +986,6 @@ function dmSheet(){
   open(head('이 날의 모드')+`<p class="hint">${ui.date}의 루틴을 어떤 모드로 할까요?</p>`+list.map(m=>`<button class="ghost" data-a="dmPick" data-v="${m.id}" aria-pressed="${DM.sel===m.id}">${esc(m.emoji+' '+m.name)}<small>${esc(m.n)}</small></button>`).join('')+
   `<span class="lab">여러 날에 한꺼번에 적용하려면 끝나는 날을 골라요 (선택)</span><div class="row" style="border:0"><span>${ui.date}부터</span><input type="date" data-dm="end" value="${esc(DM.end)}" min="${ui.date}"></div><div class="foot"><button class="primary" data-a="dmSave">적용하기</button><button class="ghost" data-a="goManage">모드 관리하기</button></div>`);
 }
-const acc=(k,t,sum,body)=>{const o=ME.open&&ME.open[k];return `<div class="card" style="margin-top:8px"><button class="accH" data-a="meOpen" data-v="${k}" aria-expanded="${!!o}">${t}<small>${esc(sum)}</small><em>${o?'▲':'▼'}</em></button>${o?`<div class="accB">${body}</div>`:''}</div>`};
-const meOn=d=>ME.dates.includes(d)||(ME.wd.includes(dt(d).getDay())&&!ME.ex.includes(d));
-function meCal(){
-  const f=dt(ME.cm+'-01'),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate(),t=today();
-  let o=`<div><div class="row" style="border:0;justify-content:space-between"><button class="chip" data-a="meMon" data-v="-1" aria-label="이전 달">‹</button><b>${f.getFullYear()}년 ${f.getMonth()+1}월</b><button class="chip" data-a="meMon" data-v="1" aria-label="다음 달">›</button></div><div class="cal">${['일','월','화','수','목','금','토'].map(w=>`<small>${w}</small>`).join('')}`;
-  for(let i=0;i<f.getDay();i++)o+='<span></span>';
-  for(let k=1;k<=n;k++){const x=ME.cm+'-'+String(k).padStart(2,'0'),on=meOn(x);o+=`<button data-a="meDay" data-v="${x}" aria-pressed="${on}" style="${on?'background:var(--main);color:#fff;':''}height:36px;border-radius:50%;${x===t?'box-shadow:0 0 0 2px var(--main);':''}font-size:14px">${k}</button>`}
-  return o+'</div></div>';
-}
 const dateText=d=>{if(!d)return '날짜 고르기';const x=dt(d);return `${x.getFullYear()}년 ${x.getMonth()+1}월 ${x.getDate()}일 (${WD[x.getDay()]})`};
 function ymHead(kind,f,pv,nx){return `<div class="mhd"><button data-a="${pv}" data-v="-1" aria-label="이전 달">‹</button><button class="ymt" data-a="ymOpen" data-v="${kind}" aria-label="연·월 고르기">${f.getFullYear()}년 ${f.getMonth()+1}월 ▾</button><button data-a="${nx}" data-v="1" aria-label="다음 달">›</button></div>`}
 function ymGrid(kind,f){const y=ui.ymY||f.getFullYear(),t=today();return `<div class="mhd"><button data-a="ymY" data-v="-1" aria-label="이전 해">‹</button><b>${y}년</b><button data-a="ymY" data-v="1" aria-label="다음 해">›</button></div><div class="ymg">${Array.from({length:12},(_,i)=>{const k=y+'-'+pad(i+1);return `<button class="${k===ds(f).slice(0,7)?'on':''}${k===t.slice(0,7)?' tod':''}" data-a="ymSel" data-v="${kind}|${k}">${i+1}월</button>`}).join('')}</div>`}
@@ -1012,27 +996,18 @@ function ymAct(a,v){
   if(a==='ymSel'){const [k,m]=v.split('|');if(k==='start')F.calM=m;else ui.mcm=m;ui.ymO=null;return true}
   return false}
 function startCal(){
-  const cm=F.calM||F.start.slice(0,7),f=dt(cm+'-01'),n=new Date(f.getFullYear(),f.getMonth()+1,0).getDate(),t=today();
+  const cm=F.calM||F.start.slice(0,7),f=dt(cm+'-01'),n=dim(f),t=today();
   if(ui.ymO==='start')return `<div class="mcal" style="margin:6px 0 10px">${ymGrid('start',f)}</div>`;
   let o=`<div class="mcal" style="margin:6px 0 10px">${ymHead('start',f,'calMon','calMon')}<div class="cal">${WD.map(w=>`<small>${w}</small>`).join('')}`;
   for(let i=0;i<f.getDay();i++)o+='<span></span>';
   for(let k=1;k<=n;k++){const x=cm+'-'+String(k).padStart(2,'0');o+=`<button class="mday${dcls(x)}${x===F.start?' on':''}${x===t?' tod':''}" data-a="calPick" data-v="${x}" aria-pressed="${x===F.start}">${k}</button>`}
   return o+`</div><div style="text-align:center;padding:2px 0 6px"><button class="chip" data-a="calPick" data-v="${t}">오늘로</button></div></div>`;
 }
-function meSheet(){
-  const y=$('sheet').scrollTop,hs=habits();
-  open(head(ME.base?'🏠 평소 루틴':ME.id?'모드 고치기':'모드 만들기')+(ME.base?'<p class="hint">아무 모드도 해당하지 않는 날에 나오는 루틴이에요.</p>':'')+`<div style="display:${ME.base?'none':'flex'};gap:8px;margin-top:6px"><input type="text" data-me="emoji" maxlength="4" aria-label="이모지" value="${esc(ME.emoji)}" style="width:60px;text-align:center;padding:0"><input type="text" data-me="name" maxlength="12" placeholder="예: 휴가, 연휴" value="${esc(ME.name)}"></div>
-  ${acc('rt',ME.base?'🧾 평소에 할 루틴':'🧾 이 모드에서 할 루틴',`${ME.on.filter(i=>S.habits[i]).length}/${hs.length}개`,`<div class="chips" style="margin-bottom:6px"><button class="chip" data-a="meAll" data-v="1">전체 선택</button><button class="chip" data-a="meAll" data-v="0">전체 해제</button></div>`+(hs.map(h=>`<div class="row"><button class="hm" data-a="meTog" data-id="${h.id}">${esc(h.emoji+' '+h.name)}</button><button class="sw" role="switch" data-a="meTog" data-id="${h.id}" aria-checked="${ME.on.includes(h.id)}" aria-label="${esc(h.name)}"></button></div>`).join('')||'<div class="empty">먼저 습관을 만들어 주세요.</div>'))}
-  ${ME.base?'':acc('wd','🔁 매주 반복',ME.wd.length?ME.wd.map(i=>'일월화수목금토'[i]).join('·'):'없음',`<div class="chips">${['일','월','화','수','목','금','토'].map((n,i)=>chip('meWd',String(i),n,ME.wd.includes(i))).join('')}</div><p class="hint">예: 일·토를 고르면 매주 주말이 이 모드가 돼요.</p>`)}
-  ${ME.base?'':acc('dt','📅 적용할 날짜',ME.dates.length?ME.dates.length+'일 지정':'없음',`<p class="hint" style="margin-top:0">눌러서 켜고 끄기</p>`+meCal())}
-  <div class="foot"><p class="err" role="alert">${esc(ME.err||'')}</p><button class="primary" data-a="meSave">저장하기</button>${ME.id?`<button class="ghost danger" data-a="meDel">${ME.delArm?'정말 삭제':'모드 삭제'}</button>`:''}</div>`,true);
-  $('sheet').scrollTop=y;
-}
 
 /* ---------- 습관 추가·수정 ---------- */
-function blank(){return {id:'',name:'',emoji:'✅',alarm:{on:false,time:'08:00'},goal:1,repeat:{type:'day',every:1,mode:'days',days:[0,1,2,3,4,5,6],n:3,mdays:[1],mmode:'days',nth:1,nwd:0},when:'',whenBy:{},altOn:false,altMode:'basic',alts:[],levels:{},tags:[],hl:'',weight:1,track:'',streak:true,priv:false,times:[],start:ui.date}}
+function blank(){return {id:'',name:'',emoji:'✅',goal:1,repeat:{type:'day',every:1,mode:'days',days:[0,1,2,3,4,5,6],n:3,mdays:[1],mmode:'days',nth:1,nwd:0},when:'',whenBy:{},repeatBy:{},altOn:false,altMode:'basic',alts:[],levels:{},tags:[],hl:'',weight:1,track:'',streak:true,priv:false,times:[],start:ui.date}}
 function form(h){
-  F=JSON.parse(JSON.stringify(h));F.repeat={...blank().repeat,...F.repeat};F.tagText=F.tags.join(', ');F.altOn=F.alts.length>0;F.emoOpen='';F.err='';F.more=!!h.id;F.whenBy=F.whenBy||{};F.wbOn=Object.values(F.whenBy).some(x=>x);F.modeIds=h.id?[...(baseHas(h.id)?['_base']:[]),...activeModes().filter(m=>m.on.includes(h.id)).map(m=>m.id)]:['_base',...activeModes().map(m=>m.id)];
+  F=JSON.parse(JSON.stringify(h));F.repeat={...blank().repeat,...F.repeat};F.tagText=F.tags.join(', ');F.altOn=F.alts.length>0;F.emoOpen='';F.err='';F.more=!!h.id;F.whenBy=F.whenBy||{};F.repeatBy=F.repeatBy||{};for(const k in F.repeatBy)F.repeatBy[k]={...blank().repeat,...F.repeatBy[k]};F.wbOn=Object.values(F.whenBy).some(x=>x)||Object.keys(F.repeatBy).length>0;F.rTab='';F.modeIds=h.id?[...(baseHas(h.id)?['_base']:[]),...activeModes().filter(m=>m.on.includes(h.id)).map(m=>m.id)]:['_base',...activeModes().map(m=>m.id)];
   drawForm();$('sheet').scrollTop=0;
 }
 function applySuggest(s){const [emoji,name,x]=s;return {emoji,name,...x,levels:{...x.levels||{}},repeat:{...blank().repeat,...x.repeat||{}}}}
@@ -1040,15 +1015,19 @@ const sw=(k,label,on)=>`<div class="row"><span>${label}</span><button class="sw"
 const stepper=(k,v,unit)=>`<div class="step"><button data-a="fstep" data-v="${k}:-1" aria-label="줄이기">−</button><b>${v}${unit}</b><button data-a="fstep" data-v="${k}:1" aria-label="늘리기">＋</button></div>`;
 const fchip=(k,v,label,on)=>chip('fset',k+':'+v,label,on);
 const picker=(key,val)=>`<div class="card" style="padding:10px 12px"><div><div style="display:flex;gap:8px"><input type="text" data-emoq="1" aria-label="이모지 검색" placeholder="🔍 이름으로 찾기 (예: 커피, 혈압)" value="${esc(ui.emoQ||'')}"><input type="text" class="emoKey" data-ek="${key}" aria-label="이모지 자판으로 입력" placeholder="🙂" autocomplete="off" style="flex:none;width:52px;padding:0;text-align:center;font-size:22px;background:var(--soft);caret-color:transparent"></div><div class="chips scroll" style="margin:8px 0">${[...((S.settings.recentEmo||[]).length?['최근']:[]),...EMO.map(c=>c[0])].map(c=>chip('emoCat',c,c,emoCat()===c)).join('')}</div><div class="emo" id="emoGrid" style="max-height:220px;overflow-y:auto">${emoGrid(val)}</div></div></div>`;
+const curRep=()=>F.rTab&&F.repeatBy[F.rTab]||F.repeat;
+const wbTabs=()=>[...(F.modeIds.includes('_base')?[{id:'_base',emoji:'🏠',name:'평소'}]:[]),...activeModes().filter(m=>F.modeIds.includes(m.id))];
+const wbTag=()=>{const m=F.rTab&&wbTabs().find(x=>x.id===F.rTab);return m?` <small style="color:var(--main)">· ${esc(m.emoji+' '+m.name)}</small>`:''};
+const wbCard=()=>!activeModes().length?'':`<div class="card">${sw('wbOn','🔀 모드별로 다르게',F.wbOn)}${F.wbOn?`<div class="sec"><div class="chips">${chip('wtab','','기본',!F.rTab)}${wbTabs().map(m=>chip('wtab',m.id,m.emoji+' '+m.name,F.rTab===m.id)).join('')}</div><p class="hint">${F.rTab?'아래 반복 주기와 시각은 이 모드에만 적용돼요. 바꾸지 않은 모드는 ‘기본’을 따라요.':'모드별로 바꾸지 않으면 모두 ‘기본’ 설정을 따라요.'}</p></div>`:''}</div>`;
 function drawForm(){
-  const y=$('sheet').scrollTop,r=F.repeat;
+  const y=$('sheet').scrollTop,r=curRep();
   let o=head(F.id?'습관 고치기':'습관 추가하기')+
   `<span class="lab">습관 이름</span><div style="display:flex;gap:8px"><button class="round" style="font-size:22px;border-radius:14px" data-a="emoOpen" data-v="m" aria-label="이모지 고르기">${esc(F.emoji)}</button><input type="text" data-f="name" maxlength="40" placeholder="예: 아침 스트레칭" value="${esc(F.name)}"></div>`;
   if(F.emoOpen==='m')o+=picker('emoji',F.emoji);
   if(!F.id)o+=`<span class="lab">자주 쓰는 습관</span><div class="chips scroll">${SUGGEST.map((s,i)=>chip('fsuggest',i,s[0]+' '+s[1])).join('')}</div>`;
-  o+=`<div class="card">
+  o+=wbCard()+`<div class="card">
   <div class="row"><span>✔️ 하루 달성 수</span>${stepper('goal',F.goal,'회')}</div>
-  <div class="sec">📅 반복 주기<div class="seg" style="margin:6px 0">${[['day','일간'],['week','주간'],['month','월간']].map(([v,n])=>`<button data-a="fset" data-v="rtype:${v}" aria-pressed="${r.type===v}">${n}</button>`).join('')}</div>`;
+  <div class="sec">📅 반복 주기${wbTag()}<div class="seg" style="margin:6px 0">${[['day','일간'],['week','주간'],['month','월간']].map(([v,n])=>`<button data-a="fset" data-v="rtype:${v}" aria-pressed="${r.type===v}">${n}</button>`).join('')}</div>`;
   if(r.type==='day')o+=`<div class="row" style="border:0"><span>며칠마다</span>${stepper('every',r.every,'일')}</div>`;
   else if(r.type==='week'){
     o+=`<div class="chips">${fchip('rmode','days','요일 선택',r.mode==='days')}${fchip('rmode','n','주 n일 반복',r.mode==='n')}</div>`;
@@ -1057,8 +1036,7 @@ function drawForm(){
     o+=`<div class="chips">${fchip('rmmode','days','날짜별 반복',r.mmode!=='nth')}${fchip('rmmode','nth','조건 반복',r.mmode==='nth')}</div>`;
     o+=r.mmode==='nth'?`<span class="lab" style="display:block;margin:10px 0 6px;font-size:12px;color:var(--sub)">매월 몇 번째</span><div class="chips">${NTH.map((n,i)=>fchip('rnth',String(i+1),n,(r.nth||1)===i+1)).join('')}</div><span class="lab" style="display:block;margin:10px 0 6px;font-size:12px;color:var(--sub)">무슨 요일</span><div class="days">${WD.map((w,i)=>`<button data-a="fset" data-v="rnwd:${i}" aria-pressed="${(r.nwd||0)===i}">${w}</button>`).join('')}</div><p class="hint">예: 매월 ${NTH[(r.nth||1)-1]} ${WD[r.nwd||0]}요일</p>`:`<div class="days">${Array.from({length:31},(_,i)=>i+1).map(i=>`<button data-a="fmday" data-v="${i}" aria-pressed="${r.mdays.includes(i)}">${i}</button>`).join('')}</div><p class="hint">그 날짜가 없는 달은 말일에 해요.</p>`;
   }
-  {const wms=[...(F.modeIds.includes('_base')?[{id:'_base',emoji:'🏠',name:'평소'}]:[]),...activeModes().filter(m=>F.modeIds.includes(m.id))],canWb=activeModes().length>0;
-  o+=`</div><div class="sec">✅ 언제 할래요?<input type="text" data-f="when" maxlength="20" placeholder="예: 8:00, 출근길" value="${esc(F.when)}" style="margin:6px 0"><div class="chips">${['일어나자마자','출근길','점심 먹고','저녁밥 먹고','자기 전','수시로'].map(w=>fchip('when',w,w,F.when===w)).join('')}</div></div>${canWb?sw('wbOn','🔀 모드별로 다르게',F.wbOn):''}${canWb&&F.wbOn?`<div class="sec">${wms.length?wms.map(m=>`<div class="lvin"><span class="nu" style="flex:none;min-width:64px">${esc(m.emoji)} ${esc(m.name)}</span><input type="text" data-f="wb:${m.id}" maxlength="20" placeholder="${esc(F.when||'예: 8:00, 출근길')}" aria-label="${esc(m.name)} 모드에서 할 시각" value="${esc(F.whenBy[m.id]||'')}"></div>`).join(''):'<p class="hint" style="margin-top:0">이 습관이 들어 있는 모드가 없어요. 관리 탭의 모드 관리에서 먼저 넣어 주세요.</p>'}<p class="hint">비워 둔 모드는 위에 적은 시각·상황으로 나와요.</p></div>`:''}</div>`;}
+  {const tb=F.rTab,cv=tb?F.whenBy[tb]||'':F.when;o+=`</div><div class="sec">✅ 언제 할래요?${wbTag()}<input type="text" data-f="${tb?'wb:'+tb:'when'}" maxlength="20" placeholder="${esc(tb&&F.when?F.when:'예: 8:00, 출근길')}" value="${esc(cv)}" style="margin:6px 0"><div class="chips">${['일어나자마자','출근길','점심 먹고','저녁밥 먹고','자기 전','수시로'].map(w=>fchip('when',w,w,cv===w)).join('')}</div></div></div>`;}
   o+=`<div class="card">${sw('track','📊 기록 방식',F.track)}${F.track?`<div class="sec"><div class="chips">${fchip('track','num','숫자 기록',F.track==='num')}${fchip('track','time','시각 기록',F.track==='time')}</div><p class="hint">${F.track==='num'?'달성할 때 숫자를 적어요. (예: 136쪽, 59kg)':'달성한 시각이 자동으로 찍혀요.'}</p>${F.track==='num'?`<span class="lab" style="display:block;margin:10px 0 6px;font-size:12px;color:var(--sub)">단위 (선택)</span><input type="text" data-f="unit" maxlength="6" placeholder="예: kg, 쪽, 분" value="${esc(F.unit||'')}" aria-label="단위"><div class="chips" style="margin-top:8px">${units().map(u=>fchip('unit',u,u,F.unit===u)).join('')}</div><p class="hint">단위 목록은 관리 › 단위 관리에서 바꿔요.${F.unit==='mmHg'?' mmHg를 고르면 기록할 때 수축기·이완기 두 칸이 나와요.':''}</p>`:''}</div>`:''}</div>`;
   o+=`<div class="card"><div class="sec">🎚️ 난이도<div class="chips" style="margin:6px 0">${Object.keys(LV).map(k=>fchip('lv',k,LV[k],k in F.levels)).join('')}</div>${Object.keys(LV).filter(k=>k in F.levels).map(k=>`<div class="lvin"><span class="badge ${k}">${LV[k]}</span><input type="text" data-f="lv:${k}" maxlength="20" placeholder="${F.track==='num'?{mini:'가볍게 기준 (예: 3장 이하)',plus:'보통 기준 (예: 7장 이상)',max:'도전 기준 (예: 10장 초과)'}[k]:{mini:'가볍게: 못 미칠 때 할 일',plus:'보통: 기본으로 할 일',max:'도전: 더 해낼 일'}[k]}" aria-label="${LV[k]} 내용" value="${esc(F.levels[k])}"></div>`).join('')}<div class="lvguide"><b>가볍게</b> 힘든 날에도 이어 갈 최소 버전<br><b>보통</b> 일상적으로 하는 기본 버전<br><b>도전</b> 컨디션 좋은 날 도전하는 최고 버전</div><p class="hint">${F.track==='num'?'숫자 기록이면 단계마다 숫자가 들어간 기준을 적어요. 기록한 숫자에 맞춰 난이도가 자동으로 정해지고, 적은 글이 단계 옆에 보여요.<br>📌 숫자 뒤에 <b>이상·이하·미만·초과</b> 중 하나를 꼭 적어야 정확히 적용돼요. 이 네 가지 말만 인식하고, 안 적으면 ‘이상’으로 봐요. (예: 가볍게 3장 이하, 보통 7장 이상, 도전 10장 초과)':'두 단계 이상 고르면 목록에서 드롭다운으로 골라 체크해요.'}</p></div></div>${F.more?'':'<button class="ghost moreb" data-a="fmore">＋ 더 설정하기<small>대체 습관 · 태그 · 중요도 · 모드 · 시작일</small></button>'}`;
   if(F.more){o+=`<div class="card">${sw('altOn','⭕ 대체 습관',F.altOn)}`;
@@ -1083,15 +1061,17 @@ function submit(){
   f.name=f.name.trim();
   const fail=m=>{f.err=m;drawForm()};
   if(!f.name)return fail('습관 이름을 적어 주세요.');
-  if(r.type==='week'&&r.mode==='days'&&!r.days.length)return fail('요일을 하나 이상 골라 주세요.');
-  if(r.type==='month'&&r.mmode!=='nth'&&!r.mdays.length)return fail('날짜를 하나 이상 골라 주세요.');
+  for(const [k,x] of [['',r],...(f.wbOn?Object.entries(f.repeatBy):[])]){
+    const bad=x.type==='week'&&x.mode==='days'&&!x.days.length?'요일을 하나 이상 골라 주세요.':x.type==='month'&&x.mmode!=='nth'&&!x.mdays.length?'날짜를 하나 이상 골라 주세요.':'';
+    if(bad){f.rTab=k;return fail(bad)}
+  }
   if(!f.start)return fail('시작일을 골라 주세요.');
   f.emoji=f.emoji.trim()||'✅';if(!EMOSET.has(f.emoji))useEmo(f.emoji);
   if(f.altOn)f.alts.forEach(a=>{if(a.name.trim()&&!EMOSET.has(a.emoji))useEmo(a.emoji)});
   f.tags=[...new Set(f.tagText.split(',').map(t=>t.trim().replace(/^#/,'')).filter(Boolean))];
   f.alts=f.altOn?f.alts.filter(a=>a.name.trim()).map(a=>({emoji:a.emoji||'✅',name:a.name.trim(),...((a.unit||'').trim()?{unit:a.unit.trim()}:{}),levels:Object.fromEntries(Object.keys(LV).filter(k=>((a.levels||{})[k]||'').trim()).map(k=>[k,a.levels[k].trim()]))})):[];
   if(!f.id){f.id=uid();f.order=habits().reduce((m,h)=>Math.max(m,h.order),0)+1}
-  const mids=f.modeIds||[];{const wb={};if(f.wbOn)for(const[k,x]of Object.entries(f.whenBy||{}))if((x||'').trim())wb[k]=x.trim();f.whenBy=wb}delete f.wbOn;delete f.modeIds;delete f.tagText;delete f.altOn;delete f.emoOpen;delete f.calOpen;delete f.calM;delete f.err;delete f.delArm;
+  const mids=f.modeIds||[];{const wb={},rb={};if(f.wbOn){for(const[k,x]of Object.entries(f.whenBy||{}))if((x||'').trim()&&mids.includes(k))wb[k]=x.trim();for(const[k,x]of Object.entries(f.repeatBy||{}))if(mids.includes(k)&&JSON.stringify(x)!==JSON.stringify(f.repeat))rb[k]=x}f.whenBy=wb;f.repeatBy=rb}delete f.wbOn;delete f.rTab;delete f.modeIds;delete f.tagText;delete f.altOn;delete f.emoOpen;delete f.calOpen;delete f.calM;delete f.err;delete f.delArm;
   S.habits[f.id]=f;save('habits');
   {const hb=baseHas(f.id),wb=mids.includes('_base');if(wb&&!hb){S.settings.baseOn=[...(S.settings.baseOn||[]),f.id];save('settings')}else if(!wb&&hb){S.settings.baseOn=(S.settings.baseOn||habits().map(x=>x.id)).filter(i=>i!==f.id);save('settings')}}
   if(Object.keys(S.modes).length){for(const m of activeModes()){const has=m.on.includes(f.id),want=mids.includes(m.id);if(want&&!has)m.on=[...m.on,f.id];else if(!want&&has)m.on=m.on.filter(i=>i!==f.id)}save('modes')}
@@ -1099,28 +1079,25 @@ function submit(){
   close();
 }
 function formAct(a,v){
-  const r=F.repeat;
+  const r=curRep();
   const flip=(arr,x)=>arr.includes(x)?arr.filter(y=>y!==x):[...arr,x];
   if(a==='calOpen'){F.calOpen=!F.calOpen;F.calM=F.start.slice(0,7);ui.ymO=null;}
   if(a==='ymOpen'||a==='ymY'||a==='ymSel'){ymAct(a,v);drawForm();return}
-  if(a==='calMon'){const d=dt((F.calM||F.start.slice(0,7))+'-01');d.setMonth(d.getMonth()+Number(v));F.calM=ds(d).slice(0,7);}
+  if(a==='calMon')F.calM=monAdd(F.calM||F.start.slice(0,7),v);
   if(a==='calPick'){F.start=v;F.calOpen=false;}
   if(a==='fmore'){F.more=true;drawForm();return}
-  if(a==='fsw'){if(v==='hl')F.hl=F.hl?'':HL[0];else if(v==='track')F.track=F.track?'':'time';else F[v]=!F[v];if(v==='altOn'&&F.altOn&&!F.alts.length)F.alts=[{emoji:'✅',name:'',levels:{}}]}
+  if(a==='fsw'){if(v==='hl')F.hl=F.hl?'':HL[0];else if(v==='track')F.track=F.track?'':'time';else F[v]=!F[v];if(v==='altOn'&&F.altOn&&!F.alts.length)F.alts=[{emoji:'✅',name:'',levels:{}}];if(v==='wbOn'&&!F.wbOn)F.rTab=''}
   if(a==='fstep'){const [k,n]=v.split(':'),lim={goal:99,every:60,n:7}[k],o=k==='goal'?F:r;o[k]=Math.max(1,Math.min(lim,o[k]+Number(n)))}
   if(a==='fset'){const i=v.indexOf(':'),k=v.slice(0,i),x=v.slice(i+1);
-    if(k==='rtype')r.type=x;else if(k==='rmode')r.mode=x;else if(k==='rmmode')r.mmode=x;else if(k==='rnth')r.nth=Number(x);else if(k==='rnwd')r.nwd=Number(x);else if(k==='when')F.when=x;else if(k==='amode')F.altMode=x;else if(k==='weight')F.weight=Number(x);
+    if(k==='rtype')r.type=x;else if(k==='rmode')r.mode=x;else if(k==='rmmode')r.mmode=x;else if(k==='rnth')r.nth=Number(x);else if(k==='rnwd')r.nwd=Number(x);else if(k==='when'){if(F.rTab)F.whenBy[F.rTab]=x;else F.when=x}else if(k==='amode')F.altMode=x;else if(k==='weight')F.weight=Number(x);
     else if(k==='times')F.times=x==='all'?[]:flip(F.times,x);else if(k==='lv'){if(x in F.levels)delete F.levels[x];else F.levels[x]=''}else if(k==='unit')F.unit=F.unit===x?'':x;else F[k]=x}
-  if(a==='fmode')F.modeIds=flip(F.modeIds,v);
+  if(a==='wtab'){F.rTab=v;if(v&&!F.repeatBy[v])F.repeatBy[v]=JSON.parse(JSON.stringify(F.repeat))}
   if(a==='fday')r.days=flip(r.days,Number(v));
   if(a==='fmday')r.mdays=flip(r.mdays,Number(v));
   if(a==='emoOpen'){F.emoOpen=F.emoOpen===v?'':v;ui.emoQ=''}
   if(a==='emoCat'){ui.emoCat=v;ui.emoQ=''}
   if(a==='emo'){if(document.activeElement)document.activeElement.blur();useEmo(v);if(F.emoOpen==='m')F.emoji=v;else if(F.alts[+F.emoOpen.slice(1)])F.alts[+F.emoOpen.slice(1)].emoji=v;F.emoOpen=''}
-  if(a==='fdel'){if(!F.delArm)F.delArm=true;else{delete S.habits[F.id];save('habits');close();return}}
   if(a==='fsuggest'){Object.assign(F,applySuggest(SUGGEST[v]))}
-  if(a==='altlv'){const [i,k]=v.split(':');F.alts[Number(i)].level=k}
-  if(a==='altunit'){const [i,...r]=v.split(':'),u=r.join(':');F.alts[+i].unit=F.alts[+i].unit===u?'':u}
   if(a==='altAdd')F.alts.push({emoji:'✅',name:'',levels:{}});
   if(a==='altDel')F.alts.splice(Number(v),1);
   F.err='';drawForm();
@@ -1133,7 +1110,6 @@ document.addEventListener('input',e=>{
   if(t.dataset.rt){RT[t.dataset.rt]=v;return}
   if(t.dataset.ri){const r=S.routines[ui.openRt];if(r){r[t.dataset.ri]=v;save('routines')}return}
   if(t.dataset.mi){const m=S.modes[ui.openMode];if(m){m[t.dataset.mi]=v;save('modes')}return}
-  if(t.dataset.me){ME[t.dataset.me]=v;return}
   if(t.id==='unitNew'){ui.unitNew=v;return}
   if(t.id==='appNameIn'){S.settings.appName=v.slice(0,14);save('settings');paintName();return}
   if(t.dataset.ek){const e=v.trim(),ek=t.dataset.ek,isRt=ek==='rt'||ek==='ri'||ek==='mi';if((!isRt&&!F)||!/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(e)){t.value='';return}
@@ -1148,7 +1124,7 @@ document.addEventListener('input',e=>{
   else if(k.startsWith('alt:')){const [,i,p,kk]=k.split(':');if(p==='lv'){F.alts[i].levels=F.alts[i].levels||{};F.alts[i].levels[kk]=v}else F.alts[i][p]=v}
   else F[k]=v;
 });
-document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.tagName==='INPUT'){e.preventDefault();if(e.target.id==='unitNew')act('unitAdd');else if(e.target.id==='numIn')act('numSave',undefined,undefined,document.querySelector('[data-a=numSave]'));else if(e.target.id==='numIn2')popEl.querySelector('[data-ok]').click();else e.target.blur()}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&e.target.tagName==='INPUT'){e.preventDefault();if(e.target.id==='unitNew')act('unitAdd');else if(e.target.id==='numIn2')popEl.querySelector('[data-ok]').click();else e.target.blur()}});
 /* 난이도·대체 습관 고르기 */
 document.addEventListener('focusout',e=>{if(e.target.dataset&&(e.target.dataset.mi||e.target.dataset.ri))setTimeout(render,0)});
 document.addEventListener('change',e=>{
@@ -1167,13 +1143,13 @@ function act(a,v,id,el){
   if(a==='close')return close();
   if(a==='tabBack'){ui.tab='home';scrollTo(0,0);return render()}
   if(a==='submit')return submit();
-  if(!ready&&['tap','new','suggest','hideTog','color','rest','minus','meSave','dmSave','swdel','unitAdd','mgDel','backup','restoreGo'].includes(a))return toast('불러온 뒤에 눌러 주세요.');
+  if(!ready&&['tap','new','suggest','hideTog','rest','minus','dmSave','swdel','unitAdd','mgDel','backup','restoreGo'].includes(a))return toast('불러온 뒤에 눌러 주세요.');
   if(a==='rtEmo'){ui.rtEmo=ui.rtEmo===v?null:v;ui.emoQ='';return rtRedraw()}
   if(a==='emoCat'){ui.emoCat=v;ui.emoQ='';return rtRedraw()}
   if(a==='emo'){if(document.activeElement)document.activeElement.blur();useEmo(v);return setRtEmo(v)}
   if(a==='backup')return backup();
   if(a==='unitPop')return popOpen(el,[{v:'del',html:'<span class="delpop">🗑️ 삭제</span>'}],()=>{if(!ready)return toast('불러온 뒤에 눌러 주세요.');S.settings.units=units().filter(x=>x!==v);save('settings');render()});
-  if(a==='nameGo'){ui.tab='set';ui.setOpen=ui.setOpen||{};ui.setOpen.me=true;ui.restore=null;scrollTo(0,0);render();setTimeout(()=>{const i=$('appNameIn');if(i)i.focus()},50);return}
+  if(a==='nameGo'){ui.tab='set';ui.setOpen=ui.setOpen||{};ui.setOpen.disp=true;ui.restore=null;scrollTo(0,0);render();setTimeout(()=>{const i=$('appNameIn');if(i)i.focus()},50);return}
   if(a==='installApp')return installApp();
   if(a==='bulkStart'){
     const n=habits().length;
@@ -1224,14 +1200,11 @@ function act(a,v,id,el){
   if(a==='unitAdd'){const u=(ui.unitNew||'').trim();if(!u)return toast('단위를 적어 주세요.');if(units().includes(u))return toast('이미 있는 단위예요.');S.settings.units=[...units(),u];ui.unitNew='';save('settings')}
   if(a==='rtTap'){const r=S.routines[v];if(!r)return;if(r.by&&ui.date===today()&&nowHM()>r.by){const ms=rtMem(r,ui.date);if(ms.length&&!ms.every(h=>done(h,ui.date)))return popOpen(el,[{v:'in',html:'<span>✅ '+r.by+' 마감 안에 했어요</span>'},{v:'late',html:'<span>⏱ 마감 후에 했어요</span>'}],k=>rtTap(r,el,k==='in'?r.by:undefined))}return rtTap(r,el)}
   if(a==='tap'&&h)return tap(h,{},el);
-  if(a==='numSave'){const n=$('numIn').value.trim();if(n===''){$('numErr').textContent='숫자를 적어 주세요.';return}const g=S.habits[pending.id];if(!g||!check(g))return close();const l=log(ui.date,g.id)||{c:0};const was=done(g,ui.date);const lvc=g.track==='num'?lvFromNum(g,Number(n)):'';setLog(ui.date,g.id,{...l,...pending.extra,...(lvc?{lv:lvc}:{}),c:was?l.c:(l.c||0)+1,n:Number(n),t:l.t&&was?l.t:nowHM()});fx(el,true);return close()}
   if(a==='minus'&&h){const l=log(ui.date,id);setLog(ui.date,id,l&&l.c>1?{...l,c:l.c-1}:null)}
   if(a==='rest'&&h){const l=log(ui.date,id);if(l&&l.rest){const {rest,...o}=l;setLog(ui.date,id,Object.keys(o).length?o:null)}else setLog(ui.date,id,{...(l||{c:0}),rest:1})}
   if(a==='clear'){setLog(ui.date,id,null);return close()}
-  if(a==='lvPick'){const g=S.habits[pending.id];if(!g||!check(g))return close();g.defLv=v;save('habits');complete(g,{...pending.extra,lv:v});const dn=done(g,ui.date);haptic(dn);if(dn)burst(pending.x,pending.y,true);return close()}
   if(a==='ddlv'&&h)return popOpen(el,lvItems(eff(h,ui.date),lvOf(h,ui.date)),k=>applyPick(id,'lv',k));
   if(a==='altpick'&&h)return applyPick(id,'alt',v===''?null:Number(v));
-  if(a==='ddalt'&&h){const l=log(ui.date,id),p=ui.pick[id+'|'+ui.date]||{},cur=l&&l.alt!=null?l.alt:p.alt;return popOpen(el,[{v:'',on:cur==null,html:'<span>기본</span>'},...h.alts.map((a,i)=>({v:String(i),on:i===cur,html:`<span>${esc(a.emoji+' '+a.name)}</span>`}))],v=>applyPick(id,'alt',v===''?null:Number(v)))}
   if(a==='edit'&&h){closeRow();return form(h)}
   if(a==='numEdit'&&h)return numPop(eff(h,ui.date),{},el);
   if(a==='rtEdit'&&S.routines[v]){ui.tab='set';ui.setOpen={...(ui.setOpen||{}),rt:true};ui.openRt=v;ui.rtEmo=null;ui.delArm='';ui.restore=null;closeRow();scrollTo(0,0);render();return}
@@ -1247,7 +1220,6 @@ function act(a,v,id,el){
   if(a==='new')return form(blank());
   if(a==='suggest')return form({...blank(),...applySuggest(SUGGEST[v])});
   if(a==='setOpen'){ui.setOpen={...(ui.setOpen||{}),[v]:!(ui.setOpen||{})[v]}}
-  if(a==='color'){S.settings.color=v;save('settings')}
   if(a==='hideTog'&&h){h.hidden=!h.hidden;save('habits')}
   if(a==='dayMode'){
     const cur=(modeOf(ui.date)||{}).id||'';
@@ -1265,14 +1237,13 @@ function act(a,v,id,el){
   if(a==='mePick'){ui.rtEmo=null;ui.openMode=ui.openMode===v?'':v;ui.delArm=''}
   if(a==='meInTog'){if(v==='_base'){const cur=S.settings.baseOn||habits().map(x=>x.id);S.settings.baseOn=cur.includes(id)?cur.filter(i=>i!==id):[...cur,id];save('settings')}else{const m=S.modes[v];if(m){m.on=m.on.includes(id)?m.on.filter(i=>i!==id):[...m.on,id];save('modes')}}}
   if(a==='clrPick'){const c=ui.clr;c.pick=v;c.arm=false;const x=v==='from'?c.from:c.to;if(x)c.cm=x.slice(0,7)}
-  if(a==='clrMon'){const c=ui.clr,d=dt(c.cm+'-01');d.setMonth(d.getMonth()+Number(v));c.cm=ds(d).slice(0,7)}
+  if(a==='clrMon')ui.clr.cm=monAdd(ui.clr.cm,v);
   if(a==='clrDay'){const c=ui.clr;c.arm=false;if(c.pick==='from'){c.from=v;if(c.to&&c.to<v)c.to='';c.pick='to'}else if(!c.from||v<c.from){c.from=v;c.to=''}else c.to=v}
   if(a==='clrHab'){const c=ui.clr;c.arm=false;c.sel=v==='all'?[]:(c.sel.includes(id)?c.sel.filter(i=>i!==id):[...c.sel,id])}
   if(a==='clrShift'){ui.clr.shift=!ui.clr.shift;ui.clr.arm=false}
   if(a==='clrNo'){ui.clr.arm=false}
   if(a==='clrGo'){const c=ui.clr;if(!c.from||!c.to)toast('지울 기간의 시작과 끝 날짜를 골라 주세요.');else if(!c.arm)c.arm=true;else clrRun(c)}
   if(a==='meSolo'){if(v==='_base'){const c=S.settings.baseSolo||[];S.settings.baseSolo=c.includes(id)?c.filter(i=>i!==id):[...c,id];save('settings')}else{const m=S.modes[v];if(m){const c=m.solo||[];m.solo=c.includes(id)?c.filter(i=>i!==id):[...c,id];save('modes')}}}
-  if(a==='meBase'){ME={base:true,id:'',name:'평소',emoji:'🏠',on:habits().filter(x=>baseHas(x.id)).map(x=>x.id),wd:[],ex:[],dates:[],cm:ui.date.slice(0,7)};return meSheet()}
   if(a==='mdUse'){const m=S.modes[v];if(m){if(m.off&&activeModes().length>=4){toast('사용 중인 모드는 4개까지예요. 다른 모드를 먼저 꺼 주세요.');return}m.off=!m.off;save('modes')}}
   if(a==='rtPick'){ui.rtEmo=null;ui.openRt=ui.openRt===v?'':v;ui.delArm=''}
   if(a==='rtNew'){const rid=uid();S.routines[rid]={id:rid,name:'새 루틴',emoji:'🔄',habits:[]};ui.openRt=rid;ui.setOpen={...(ui.setOpen||{}),rt:true};save('routines')}
@@ -1280,30 +1251,10 @@ function act(a,v,id,el){
   if(a==='rtDel'){if(ui.delArm!==v){ui.delArm=v}else{delete S.routines[v];ui.delArm='';ui.openRt='';save('routines')}}
   if(a==='mdWd'){const m=S.modes[v],i=Number(id);m.wd=(m.wd||[]).includes(i)?m.wd.filter(x=>x!==i):[...(m.wd||[]),i].sort();save('modes')}
   if(ymAct(a,v)){render();return}
-  if(a==='mdMon'){const d=dt((ui.mcm||ui.date.slice(0,7))+'-01');d.setMonth(d.getMonth()+Number(v));ui.mcm=ds(d).slice(0,7)}
+  if(a==='mdMon')ui.mcm=monAdd(ui.mcm||ui.date.slice(0,7),v);
   if(a==='mdDay'){const m=S.modes[v];if(mdOn(m,id)){if(S.dayMode[id]===m.id)delete S.dayMode[id];if((m.wd||[]).includes(dt(id).getDay())&&!S.dayMode[id])m.ex=[...(m.ex||[]),id]}else{m.ex=(m.ex||[]).filter(x=>x!==id);S.dayMode[id]=m.id}save('modes');save('dayMode')}
   if(a==='mdDel'){if(ui.delArm!==v){ui.delArm=v}else{delete S.modes[v];for(const k in S.dayMode)if(S.dayMode[k]===v)delete S.dayMode[k];ui.delArm='';ui.openMode='';save('modes');save('dayMode')}}
-  if(a==='meNew'&&ui.tab==='set'){const mid=uid();S.modes[mid]={id:mid,name:'새 모드',emoji:'🌴',on:habits().map(x=>x.id),wd:[],ex:[],off:activeModes().length>=4};if(S.modes[mid].off)toast('사용 중인 모드가 4개라서 ‘사용 안 함’으로 만들었어요.');ui.openMode=mid;ui.setOpen={...(ui.setOpen||{}),mode:true};save('modes')}
-  else if(a==='meNew'){ME={id:'',name:'',emoji:'🌴',on:[],wd:[],ex:[],dates:[],cm:ui.date.slice(0,7)};return meSheet()}
-  if(a==='meEdit'){const m=S.modes[id];if(!m)return;ME={id:m.id,name:m.name,emoji:m.emoji,on:m.on.filter(i=>S.habits[i]),wd:[...(m.wd||[])],ex:[...(m.ex||[])],dates:Object.keys(S.dayMode).filter(k=>S.dayMode[k]===m.id),cm:ui.date.slice(0,7)};return meSheet()}
-  if(a==='meTog'){ME.on=ME.on.includes(id)?ME.on.filter(i=>i!==id):[...ME.on,id];return meSheet()}
-  if(a==='meOpen'){ME.open={...(ME.open||{}),[v]:!(ME.open||{})[v]};return meSheet()}
-  if(a==='meWd'){const i=Number(v);ME.wd=ME.wd.includes(i)?ME.wd.filter(x=>x!==i):[...ME.wd,i].sort();return meSheet()}
-  if(a==='meMon'){const d=dt(ME.cm+'-01');d.setMonth(d.getMonth()+Number(v));ME.cm=ds(d).slice(0,7);return meSheet()}
-  if(a==='meDay'){const on=meOn(v);if(on){if(ME.dates.includes(v))ME.dates=ME.dates.filter(x=>x!==v);else ME.ex=[...ME.ex,v]}else{if(ME.ex.includes(v))ME.ex=ME.ex.filter(x=>x!==v);else ME.dates=[...ME.dates,v]}return meSheet()}
-  if(a==='meAll'){ME.on=v==='1'?habits().map(x=>x.id):[];return meSheet()}
-  if(a==='meSave'){
-    if(ME.base){S.settings.baseOn=ME.on;save('settings');return close()}
-    ME.name=ME.name.trim();if(!ME.name){ME.err='모드 이름을 적어 주세요.';return meSheet()}
-    const mid=ME.id||uid();S.modes[mid]={id:mid,solo:(S.modes[mid]||{}).solo||[],name:ME.name,emoji:ME.emoji.trim()||'🌴',on:ME.on,wd:ME.wd,ex:ME.ex.filter(x=>ME.wd.includes(dt(x).getDay()))};
-    for(const k in S.dayMode)if(S.dayMode[k]===mid&&!ME.dates.includes(k))delete S.dayMode[k];
-    ME.dates.forEach(x=>S.dayMode[x]=mid);save('modes');save('dayMode');render();return close();
-  }
-  if(a==='meDel'){
-    if(!ME.delArm){ME.delArm=true;return meSheet()}
-    delete S.modes[ME.id];let ch=false;for(const k in S.dayMode)if(S.dayMode[k]===ME.id){delete S.dayMode[k];ch=true}
-    save('modes');if(ch)save('dayMode');return close();
-  }
+  if(a==='meNew'){const mid=uid();S.modes[mid]={id:mid,name:'새 모드',emoji:'🌴',on:habits().map(x=>x.id),wd:[],ex:[],off:activeModes().length>=4};if(S.modes[mid].off)toast('사용 중인 모드가 4개라서 ‘사용 안 함’으로 만들었어요.');ui.openMode=mid;ui.setOpen={...(ui.setOpen||{}),mode:true};save('modes')}
   render();
 }
 document.addEventListener('click',e=>{
@@ -1398,8 +1349,8 @@ function paintName(){
 }
 const BKEY='routine-lastbk-v1',SKEY='routine-since-v1',NKEY='routine-bksnooze-v1',BK_DAYS=7;
 function markBackup(){lsSet(BKEY,today());lsSet(NKEY,'')}
-const APP_VERSION='2027-01-01-v9';
-const UPDATE_NOTES=['모드마다 ‘루틴 밖에서 따로 하기’를 정할 수 있어요. 평소·방학처럼 루틴이 달라지는 날에, 고른 습관만 루틴에서 빼서 한 줄로 따로 볼 수 있어요.','관리 탭에 ‘기록 삭제’가 생겼어요. 기간과 습관을 골라 체크·숫자 기록만 지우고, 습관 설정은 그대로 둬요. 한 번 더 눌러야 지워져요.','습관 추가·수정 화면의 ‘언제 할래요?’에서 ‘모드별로 다르게’를 켜면 평소·모드마다 시각이나 상황을 따로 적을 수 있어요.','루틴에 그날 보이는 습관이 하나뿐이면 루틴 묶음 없이 일반 습관 줄처럼 보여요.','관리 탭 맨 위에 ‘홈 화면에 앱 설치’ 카드가 생겼어요.','대체 습관을 고르는 창에서 긴 이름이 ‘…’로 잘리던 것을 고쳐서 이름이 모두 보여요.'];
+const APP_VERSION='2027-01-02-v10';
+const UPDATE_NOTES=['습관 추가·수정 화면에서 ‘모드별로 다르게’를 켜면 반복 주기와 ‘언제 할래요?’를 평소·모드마다 따로 정할 수 있어요. 위에서 모드를 고르면 아래 반복과 시각이 그 모드 설정으로 바뀌어요.','관리 탭이 더 간단해졌어요. ‘앱 이름’과 ‘글씨 크기’는 ‘화면 설정’으로, ‘기록 삭제’와 ‘처음부터 다시 시작’은 ‘기록 삭제·초기화’ 한 곳으로 모았어요.','안 쓰던 옛 기능 코드를 정리해서 앱이 조금 가벼워졌어요. 쓰는 방법은 그대로예요.','대체 습관을 고르는 창에서 긴 이름이 ‘…’로 잘리던 것을 고쳐서 이름이 모두 보여요.'];
 const VKEY='routine-version-v1';
 function modalOpen(html){$('popBody').innerHTML=html;$('popup').hidden=false}
 function modalClose(){$('popup').hidden=true;$('popBody').innerHTML=''}
